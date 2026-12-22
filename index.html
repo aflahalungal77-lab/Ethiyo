@@ -103,7 +103,24 @@
       <section class="workspace" id="workspace" hidden>
         <div class="workspace-head"><div><span class="step-label" id="roleLabel">YOUR JOURNEY</span><h2 id="workspaceTitle">Journey dashboard</h2></div><button id="endBtn" class="text-btn disconnect-btn" type="button">Disconnect</button></div>
         <section class="journey-card"><div class="journey-status"><span class="live-dot"></span><span id="journeyStatus">Waiting for location</span></div><p id="lastUpdated">No location shared yet</p><div class="journey-card-foot"><span>ETHIYO JOURNEY</span><span class="journey-heart">♡</span></div></section>
-        <section class="dashboard-section map-section"><div class="dash-section-head"><div><span class="step-label">LIVE JOURNEY</span><h3>On the map</h3></div><span class="map-tag">⌖ Location</span></div><div id="map" role="application" aria-label="Journey map"></div><p class="map-caption">The map updates when the traveller shares a new location.</p></section>
+        <section class="dashboard-section map-section"><div class="dash-section-head"><div><span class="step-label">LIVE JOURNEY</span><h3>On the map</h3></div><span class="map-tag">⌖ Location</span></div><div id="map" role="application" aria-label="Journey map"></div><p class="map-caption">The map updates when the traveller shares a new location.</p><div class="location-address" id="locationAddress" aria-live="polite"><span class="location-pin">⌖</span><div><strong id="locationPlace">Waiting for location</strong><small id="locationDetail">A readable place name will appear here.</small></div><span class="address-status" id="addressStatus">—</span></div></section>
+        <section class="panel emergency-panel" id="emergencyPanel">
+          <div class="dash-section-head"><div><span class="step-label">SAFETY DETAILS</span><h3>Emergency contact</h3></div><span class="tool-emoji">♡</span></div>
+          <p class="muted" id="emergencyDescription">A trusted contact shared by the traveller.</p>
+          <div id="emergencyView" class="emergency-view" hidden>
+            <strong id="emergencyName">Not added yet</strong>
+            <a id="emergencyPhone" href="#" class="emergency-phone"></a>
+          </div>
+          <form id="emergencyForm" class="emergency-form">
+            <label for="emergencyNameInput">Contact name</label>
+            <input id="emergencyNameInput" type="text" maxlength="60" placeholder="e.g. Parent or guardian" autocomplete="name">
+            <label for="emergencyPhoneInput">Phone number</label>
+            <input id="emergencyPhoneInput" type="tel" inputmode="tel" maxlength="20" placeholder="e.g. +91 98765 43210" autocomplete="tel">
+            <button id="saveEmergencyBtn" class="primary-btn" type="submit">Share emergency contact</button>
+            <button id="removeEmergencyBtn" class="text-btn emergency-remove" type="button">Remove contact</button>
+            <p id="emergencyStatus" class="field-help" role="status" aria-live="polite"></p>
+          </form>
+        </section>
         <section id="travellerControls" class="panel update-panel"><div class="dash-section-head"><div><span class="step-label">TRAVELLER TOOLS</span><h3>Share an update</h3></div><span class="tool-emoji">✦</span></div><p class="muted">Send a little note to the person following your journey.</p><div class="quick-updates"><button type="button" data-update="Started my journey">Started</button><button type="button" data-update="Reached a stop">Reached a stop</button><button type="button" data-update="On the way">On the way</button></div><form id="updateForm"><label for="updateText">Your message</label><div class="message-row"><input id="updateText" maxlength="240" placeholder="e.g. Got on the bus"><button class="send-btn" type="submit" aria-label="Send update">↑</button></div></form><button id="locationBtn" class="primary-btn" type="button">Start sharing location <span>⌖</span></button><p class="field-help">Keep Ethiyo open while travelling. You can stop sharing at any time.</p></section>
         <section class="panel updates-panel"><div class="updates-heading"><div><span class="step-label">LITTLE MOMENTS</span><h3>Journey updates</h3></div><span id="updateCount">0 updates</span></div><div id="updatesList" class="updates-list"><p class="empty-state">Updates will appear here.</p></div></section>
         <p class="privacy-note">Only connected people can view this journey. Disconnect when you’re done.</p>
