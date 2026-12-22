@@ -1,5 +1,5 @@
-const CACHE_NAME = 'ethiyo-shell-v2';
-const APP_SHELL = ['./','./index.html','./style.css','./script.js','./manifest.json','./icons/icon.svg'];
+const CACHE_NAME = 'ethiyo-shell-v3';
+const APP_SHELL = ['./','./index.html','./style.css','./script.js','./manifest.json','./ethiyo.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
   self.skipWaiting();
