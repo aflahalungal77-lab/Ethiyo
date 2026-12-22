@@ -112,9 +112,9 @@ async function sendUpdate(message) {
 $('homeConnectBtn').addEventListener('click', openConnectScreen);
 $('privacyConnectBtn').addEventListener('click', openConnectScreen);
 $('bottomConnectBtn').addEventListener('click', openConnectScreen);
-function openConnectScreen() { $('homeScreen').hidden = true; $('connectScreen').hidden = false; window.scrollTo({top:0,behavior:'smooth'}); }
-$('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('homeScreen').hidden = false; });
-$('continueDashboardBtn').addEventListener('click', () => { if (!activeSession) return; sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession)); showWorkspace('traveller'); $('journeyStatus').textContent = 'Ready — start sharing when you are'; refreshJourney(); startPolling(); });
+function openConnectScreen() { $('homeScreen').hidden = true; $('workspace').hidden = true; $('connectScreen').hidden = false; $('pairingPanel').hidden = false; $('codeScreen').hidden = true; window.scrollTo({top:0,behavior:'smooth'}); }
+$('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('codeScreen').hidden = true; $('pairingPanel').hidden = false; $('homeScreen').hidden = false; window.scrollTo({top:0,behavior:'smooth'}); });
+$('continueDashboardBtn').addEventListener('click', () => { if (!activeSession) { $('pinCopyStatus').textContent = 'Your session is missing. Please create a new journey.'; return; } sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession)); showWorkspace('traveller'); $('journeyStatus').textContent = 'Ready — start sharing when you are'; refreshJourney(); startPolling(); window.scrollTo({top:0,behavior:'smooth'}); });
 $('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately with your family.'; } catch { $('pinCopyStatus').textContent = 'Please copy the PIN manually.'; } });
 
 document.querySelectorAll('.role-option').forEach(button => {
@@ -148,8 +148,10 @@ $('pairBtn').addEventListener('click', async () => {
       generatedPinValue = String(data.pin);
       $('generatedPin').textContent = generatedPinValue;
       $('homeScreen').hidden = true;
-      $('connectScreen').hidden = true;
+      $('connectScreen').hidden = false;
+      $('pairingPanel').hidden = true;
       $('codeScreen').hidden = false;
+      window.scrollTo({top:0,behavior:'smooth'});
       $('pinCopyStatus').textContent = 'This PIN is valid for 10 minutes. Share it only with someone you trust.';
       return;
     }
@@ -166,14 +168,24 @@ $('pairBtn').addEventListener('click', async () => {
 });
 
 document.querySelectorAll('[data-update]').forEach(button => {
-  button.addEventListener('click', () => sendUpdate(button.dataset.update).catch(error => alert(error.message)));
+  button.addEventListener('click', async () => {
+    if (!activeSession || activeSession.role !== 'traveller') return;
+    const previous = button.textContent;
+    button.disabled = true;
+    try { await sendUpdate(button.dataset.update); button.textContent = 'Sent ✓'; }
+    catch (error) { alert(error.message || 'Update could not be sent.'); }
+    finally { button.disabled = false; setTimeout(() => { button.textContent = previous; }, 1400); }
+  });
 });
 $('updateForm').addEventListener('submit', async event => {
   event.preventDefault();
   const message = $('updateText').value.trim();
-  if (!message) return;
-  try { await sendUpdate(message); $('updateText').value = ''; }
+  if (!message) { $('updateText').focus(); return; }
+  const submit = $('updateForm').querySelector('button[type="submit"]');
+  if (submit) submit.disabled = true;
+  try { await sendUpdate(message); $('updateText').value = ''; $('updateText').placeholder = 'Update sent ✓'; }
   catch (error) { alert(error.message || 'Update could not be sent.'); }
+  finally { if (submit) submit.disabled = false; }
 });
 
 $('locationBtn').addEventListener('click', () => {
@@ -222,6 +234,7 @@ $('endBtn').addEventListener('click', async () => {
   $('workspace').hidden = true;
   $('codeScreen').hidden = true;
   $('connectScreen').hidden = true;
+  $('pairingPanel').hidden = false;
   $('homeScreen').hidden = false;
   $('pairingPanel').hidden = false;
   $('pinInput').value = '';
@@ -236,12 +249,14 @@ window.addEventListener('beforeinstallprompt', event => {
   $('installBtn').hidden = false;
 });
 $('installBtn').addEventListener('click', async () => {
-  if (!installPrompt) return;
-  installPrompt.prompt();
-  await installPrompt.userChoice;
+  if (!installPrompt) { $('installBtn').hidden = true; return; }
+  const promptEvent = installPrompt;
   installPrompt = null;
-  $('installBtn').hidden = true;
+  promptEvent.prompt();
+  const choice = await promptEvent.userChoice;
+  if (choice?.outcome === 'accepted') $('installBtn').hidden = true;
 });
+window.addEventListener('appinstalled', () => { installPrompt = null; $('installBtn').hidden = true; });
 
 window.addEventListener('load', () => {
   if (window.supabase?.createClient) {
