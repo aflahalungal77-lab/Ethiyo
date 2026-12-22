@@ -23,6 +23,10 @@
     </header>
 
     <main>
+      <section class="home-screen" id="homeScreen">
+        <div class="home-hero"><div class="eyebrow"><span class="live-dot"></span> YOUR JOURNEY, CONNECTED</div><img class="home-logo" src="./icons/icon.svg" alt="Ethiyo?"><h1>Every journey,<br><span>closer to home.</span></h1><p>Let your family know where you are, as you travel.</p><button id="homeConnectBtn" class="primary-btn home-connect" type="button">Connect <span>→</span></button><div class="home-trust"><span>⌖</span> Share your location only when you choose.</div></div>
+      </section>
+      <section class="connect-screen" id="connectScreen" hidden><button id="backHomeBtn" class="back-btn" type="button">← Back</button>
       <section class="intro">
         <div class="eyebrow"><span class="live-dot"></span> JOURNEY, WITH PEACE OF MIND</div>
         <img class="intro-logo" src="./icons/icon.svg" alt="Ethiyo — journey sharing">
@@ -48,6 +52,7 @@
         <p id="pairStatus" class="status-message" role="status" aria-live="polite"></p>
       </section>
 
+      <section class="code-screen panel" id="codeScreen" hidden><span class="step-label">YOUR CONNECTION CODE</span><h2>Share this PIN with family</h2><p class="muted">They can enter this code on their phone to follow your journey. It expires in 10 minutes.</p><div class="generated-pin" id="generatedPin">------</div><div class="pin-actions"><button id="copyPinBtn" class="primary-btn" type="button">Copy PIN</button><button id="continueDashboardBtn" class="text-btn" type="button">Open dashboard →</button></div><p id="pinCopyStatus" class="field-help" aria-live="polite"></p></section>
       <section class="workspace" id="workspace" hidden>
         <div class="workspace-head"><div><span class="step-label" id="roleLabel">YOUR JOURNEY</span><h2 id="workspaceTitle">Journey dashboard</h2></div><button id="endBtn" class="text-btn" type="button">Disconnect</button></div>
         <div class="journey-card"><div class="journey-status"><span class="live-dot"></span><span id="journeyStatus">Waiting for location</span></div><p id="lastUpdated">No location shared yet</p></div>
