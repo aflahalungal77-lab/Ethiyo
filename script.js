@@ -9,7 +9,7 @@ let activeSession = null;
 let watchId = null;
 let map = null;
 let marker = null;
-let updates = [];
+let updates = [];\nlet pollTimer = null;\nlet lastLocationSentAt = 0;
 
 function setStatus(message, error = true) {
   $('pairStatus').textContent = message;
@@ -50,6 +50,16 @@ async function invokeFunction(name, body) {
   return data;
 }
 
+function syncRoleFields() {
+  const isTraveller = selectedRole === 'traveller';
+  $('pinInput').hidden = isTraveller;
+  $('pinInput').previousElementSibling.hidden = isTraveller;
+  $('pinHelp').textContent = isTraveller
+    ? 'We’ll create a one-time code for you to share privately with your viewer.'
+    : 'Enter the one-time code shared by the traveller.';
+}
+syncRoleFields();
+
 document.querySelectorAll('.role-option').forEach(button => {
   button.addEventListener('click', () => {
     selectedRole = button.dataset.role;
@@ -76,11 +86,11 @@ $('pairBtn').addEventListener('click', async () => {
   try {
     const data = selectedRole === 'traveller'\n      ? await invokeFunction('create', { display_name: displayName })\n      : await invokeFunction('join', { display_name: displayName, pin });
     if (!data?.session_token || !data?.journey_id) throw new Error('The server response was incomplete.');
-    activeSession = { token: data.session_token, journeyId: data.journey_id, role: selectedRole };
+    activeSession = { token: data.session_token, journeyId: data.journey_id, role: selectedRole };\n    if (selectedRole === 'traveller' && data.pin) {\n      alert('Your one-time Ethiyo code is: ' + data.pin + '\\nShare it privately with the person following your journey. It expires in 10 minutes.');\n    }
     sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession));
     showWorkspace(selectedRole);
     $('journeyStatus').textContent = 'Connected — waiting for journey activity';
-    await refreshJourney();
+    await refreshJourney();\n    if (pollTimer) clearInterval(pollTimer);\n    pollTimer = setInterval(refreshJourney, 8000);
   } catch (error) {
     setStatus(error.message || 'Could not connect. Please try again.');
   } finally {
@@ -141,7 +151,7 @@ $('locationBtn').addEventListener('click', () => {
   $('locationBtn').textContent = 'Stop sharing location';
   $('journeyStatus').textContent = 'Requesting location permission…';
   watchId = navigator.geolocation.watchPosition(async position => {
-    const { latitude, longitude, accuracy } = position.coords;
+    const { latitude, longitude, accuracy } = position.coords;\n    const now = Date.now();\n    if (now - lastLocationSentAt < 12000) return;\n    lastLocationSentAt = now;
     updateMap(latitude, longitude);
     $('journeyStatus').textContent = 'Sharing your location';
     $('lastUpdated').textContent = 'Updated ' + new Date(position.timestamp).toLocaleTimeString();
