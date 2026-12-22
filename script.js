@@ -1,7 +1,7 @@
 /* Keep app variables private and avoid collisions with the Supabase CDN global. */
 (() => {
 /* Ethiyo — consent-based journey sharing PWA. */
-const SUPABASE_URL = 'https://xuzqugbevzrmloqrjmyo.supabase.co';
+const SUPABASE_URL = 'https://xuzqugbevzrmloqrqmyo.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wr7RTh1UFOQyY_ex2wFT6A_suMOqrW9';
 const $ = id => document.getElementById(id);
 
@@ -58,8 +58,9 @@ async function initMap() {
   await ensureLeaflet();
   if (!map) {
     map = L.map('map').setView([10.8505, 76.2711], 7);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
     }).addTo(map);
   }
   return map;
