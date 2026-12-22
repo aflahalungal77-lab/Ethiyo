@@ -27,8 +27,8 @@ function syncRoleFields() {
   $('pinInput').hidden = traveller;
   $('pinInput').previousElementSibling.hidden = traveller;
   $('pinHelp').textContent = traveller
-    ? 'We’ll create a one-time code for you to share privately with your viewer.'
-    : 'Enter the one-time code shared by the traveller.';
+    ? 'We’ll create a one-time PIN for you to share with your viewer.'
+    : 'Enter the 6-digit PIN shared by the traveller.';
   $('pairBtn').innerHTML = traveller ? 'Create journey <span>→</span>' : 'Join journey <span>→</span>';
 }
 function initMap() {
@@ -149,7 +149,7 @@ $('pairBtn').addEventListener('click', async () => {
       $('homeScreen').hidden = true;
       $('connectScreen').hidden = true;
       $('codeScreen').hidden = false;
-      $('pinCopyStatus').textContent = 'This code is valid for 10 minutes. Share it only with your trusted family.';
+      $('pinCopyStatus').textContent = 'This PIN is valid for 10 minutes. Share it only with someone you trust.';
       return;
     }
     showWorkspace(selectedRole);
