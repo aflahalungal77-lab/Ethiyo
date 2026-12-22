@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "എത്തിയോ? — Ethiyo",
+  "name": "Ethiyo? — Journey sharing",
   "short_name": "Ethiyo",
-  "description": "നിന്റെ യാത്ര വീട്ടുകാരുമായി പങ്കിടാം.",
-  "lang": "ml-IN",
+  "description": "Share your journey with the people who matter.",
+  "lang": "en-IN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
