@@ -44,7 +44,7 @@ function showWorkspace(role) {
 }
 async function invokeFunction(name, body) {
   if (!supabase) throw new Error('Supabase client is not available.');
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  const { data, error } = await supabase.functions.invoke('ethiyo-api', { body: { ...body, action: name } });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
   return data;
@@ -74,7 +74,7 @@ $('pairBtn').addEventListener('click', async () => {
   $('pairBtn').textContent = 'Connecting…';
   setStatus('', false);
   try {
-    const data = await invokeFunction('pair-journey', { role: selectedRole, display_name: displayName, pin });
+    const data = selectedRole === 'traveller'\n      ? await invokeFunction('create', { display_name: displayName })\n      : await invokeFunction('join', { display_name: displayName, pin });
     if (!data?.session_token || !data?.journey_id) throw new Error('The server response was incomplete.');
     activeSession = { token: data.session_token, journeyId: data.journey_id, role: selectedRole };
     sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession));
@@ -92,7 +92,7 @@ $('pairBtn').addEventListener('click', async () => {
 async function refreshJourney() {
   if (!activeSession) return;
   try {
-    const data = await invokeFunction('journey-snapshot', { session_token: activeSession.token });
+    const data = await invokeFunction('snapshot', { session_token: activeSession.token });
     updates = Array.isArray(data.updates) ? data.updates : [];
     renderUpdates();
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
@@ -114,7 +114,7 @@ function updateMap(lat, lng) {
 }
 async function sendUpdate(message) {
   if (!activeSession || activeSession.role !== 'traveller') return;
-  await invokeFunction('travel-update', { session_token: activeSession.token, message });
+  await invokeFunction('update', { session_token: activeSession.token, message });
   await refreshJourney();
 }
 document.querySelectorAll('[data-update]').forEach(button => button.addEventListener('click', () => {
@@ -146,7 +146,7 @@ $('locationBtn').addEventListener('click', () => {
     $('journeyStatus').textContent = 'Sharing your location';
     $('lastUpdated').textContent = 'Updated ' + new Date(position.timestamp).toLocaleTimeString();
     try {
-      await invokeFunction('record-location', {
+      await invokeFunction('location', {
         session_token: activeSession.token, latitude, longitude, accuracy_m: accuracy
       });
     } catch (error) {
