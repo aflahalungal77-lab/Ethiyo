@@ -11,7 +11,7 @@ let map = null;
 let marker = null;
 let pollTimer = null;
 let lastLocationSentAt = 0;
-let updates = [];
+let updates = [];\nlet generatedPinValue = '';\n
 
 function setStatus(message, error = true) {
   $('pairStatus').textContent = message;
@@ -104,7 +104,7 @@ async function sendUpdate(message) {
   await refreshJourney();
 }
 
-document.querySelectorAll('.role-option').forEach(button => {
+$('homeConnectBtn').addEventListener('click', () => { $('homeScreen').hidden = true; $('connectScreen').hidden = false; });\n$('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('homeScreen').hidden = false; });\n$('continueDashboardBtn').addEventListener('click', () => showWorkspace('traveller'));\n$('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately with your family.'; } catch { $('pinCopyStatus').textContent = 'Please copy the PIN manually.'; } });\n\ndocument.querySelectorAll('.role-option').forEach(button => {
   button.addEventListener('click', () => {
     selectedRole = button.dataset.role;
     document.querySelectorAll('.role-option').forEach(item => item.classList.toggle('active', item === button));
