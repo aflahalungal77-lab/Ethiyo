@@ -109,11 +109,12 @@ async function sendUpdate(message) {
   await refreshJourney();
 }
 
-$('homeConnectBtn').addEventListener('click', () => { $('homeScreen').hidden = true; $('connectScreen').hidden = false; });
+$('homeConnectBtn').addEventListener('click', openConnectScreen);
+$('privacyConnectBtn').addEventListener('click', openConnectScreen);
+$('bottomConnectBtn').addEventListener('click', openConnectScreen);
+function openConnectScreen() { $('homeScreen').hidden = true; $('connectScreen').hidden = false; window.scrollTo({top:0,behavior:'smooth'}); }
 $('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('homeScreen').hidden = false; });
-$('continueDashboardBtn').addEventListener('click', () => { showWorkspace('traveller'); refreshJourney(); startPolling(); });
-$('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately.'; } catch { $('pinCopyStatus').textContent = 'Copy the PIN manually.'; } });
-$('continueDashboardBtn').addEventListener('click', () => { sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession)); showWorkspace('traveller'); $('journeyStatus').textContent = 'Ready — start sharing when you are'; startPolling(); });
+$('continueDashboardBtn').addEventListener('click', () => { if (!activeSession) return; sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession)); showWorkspace('traveller'); $('journeyStatus').textContent = 'Ready — start sharing when you are'; refreshJourney(); startPolling(); });
 $('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately with your family.'; } catch { $('pinCopyStatus').textContent = 'Please copy the PIN manually.'; } });
 
 document.querySelectorAll('.role-option').forEach(button => {
