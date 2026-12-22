@@ -19,6 +19,11 @@ let lastGeocodedAt = 0;
 let lastGeocodedKey = '';
 let emergencyContact = null;
 let emergencyLoaded = false;
+let knownUpdateKeys = new Set();
+let notifications = [];
+let notificationsReady = false;
+let hasSeenJourneyLocation = false;
+let lastRenderedLocationKey = '';
 
 
 function setStatus(message, error = true) {
@@ -158,7 +163,42 @@ function renderUpdates() {
     new Date(item.created_at).toLocaleString() + '</time></article>'
   ).join('') : '<p class="empty-state">Updates will appear here.</p>';
 }
+function notificationKey(item) {
+  return String(item.id || (String(item.created_at || '') + '|' + String(item.message || '')));
+}
+function renderNotifications() {
+  const unread = notifications.filter(item => !item.read).length;
+  $('notificationBadge').hidden = unread === 0;
+  $('notificationBadge').textContent = unread > 9 ? '9+' : String(unread);
+  $('notificationToggle').setAttribute('aria-label', unread ? 'Open journey notifications, ' + unread + ' unread' : 'Open journey notifications');
+  $('notificationList').innerHTML = notifications.length ? notifications.slice(0, 12).map(item =>
+    '<article class="notification-item ' + (item.read ? '' : 'unread') + '"><span class="notification-symbol">' + (item.type === 'location' ? '⌖' : '✦') + '</span><div class="notification-copy"><b>' + escapeHTML(item.title) + '</b><p>' + escapeHTML(item.detail) + '</p><time>' + new Date(item.createdAt).toLocaleString() + '</time></div></article>'
+  ).join('') : '<p class="notification-empty">You’re all caught up. New journey activity will appear here.</p>';
+}
+function addAppNotification(title, detail, type = 'update') {
+  notifications.unshift({ title, detail, type, createdAt: new Date().toISOString(), read: false });
+  notifications = notifications.slice(0, 20);
+  renderNotifications();
+}
+function processJourneyUpdates(items) {
+  const valid = items.filter(item => !String(item?.message || '').startsWith('ETHIYO_EMERGENCY|'));
+  const incoming = valid.filter(item => !knownUpdateKeys.has(notificationKey(item)));
+  if (!notificationsReady) {
+    valid.forEach(item => knownUpdateKeys.add(notificationKey(item)));
+    notificationsReady = true;
+  } else if (activeSession?.role === 'viewer') {
+    incoming.sort((a,b) => new Date(a.created_at) - new Date(b.created_at)).forEach(item => {
+      knownUpdateKeys.add(notificationKey(item));
+      addAppNotification('Journey update', item.message, 'update');
+    });
+  } else {
+    incoming.forEach(item => knownUpdateKeys.add(notificationKey(item)));
+  }
+  $('metricUpdates').textContent = valid.length + (valid.length === 1 ? ' update' : ' updates');
+}
 function showWorkspace(role) {
+  $('notificationToggle').hidden = role !== 'viewer';
+  $('notificationPanel').hidden = true;
   $('homeScreen').hidden = true;
   $('connectScreen').hidden = true;
   $('codeScreen').hidden = true;
@@ -168,6 +208,9 @@ function showWorkspace(role) {
   syncEmergencyContact();
   $('roleLabel').textContent = role === 'traveller' ? 'TRAVELLER MODE' : 'VIEWER MODE';
   $('workspaceTitle').textContent = role === 'traveller' ? 'Your journey' : 'Following a journey';
+  $('metricLocation').textContent = 'Waiting';
+  $('metricUpdated').textContent = '—';
+  $('metricUpdates').textContent = '0 updates';
   initMap().then(() => setTimeout(() => map && map.invalidateSize(), 120)).catch(error => {
     $('journeyStatus').textContent = error.message;
   });
@@ -210,11 +253,26 @@ async function refreshJourney() {
     updates = Array.isArray(data.updates) ? data.updates : [];
     syncEmergencyFromUpdates(updates);
     renderUpdates();
+    processJourneyUpdates(updates);
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
-      updateMap(data.location.latitude, data.location.longitude).catch(error => console.warn('Map:', error));
-      reverseGeocode(data.location.latitude, data.location.longitude);
-      $('journeyStatus').textContent = 'Location received';
-      $('lastUpdated').textContent = 'Updated ' + new Date(data.location.recorded_at).toLocaleTimeString();
+      const locationKey = String(data.location.recorded_at || '') + '|' + data.location.latitude + '|' + data.location.longitude;
+      if (locationKey !== lastRenderedLocationKey) {
+        lastRenderedLocationKey = locationKey;
+        updateMap(data.location.latitude, data.location.longitude).catch(error => console.warn('Map:', error));
+        reverseGeocode(data.location.latitude, data.location.longitude);
+      }
+      const updatedAt = new Date(data.location.recorded_at);
+      $('journeyStatus').textContent = activeSession.role === 'traveller' && watchId !== null ? 'Sharing your location' : 'Location available';
+      $('lastUpdated').textContent = 'Last location · ' + updatedAt.toLocaleTimeString();
+      $('metricLocation').textContent = 'Received';
+      $('metricUpdated').textContent = updatedAt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      if (!hasSeenJourneyLocation && activeSession.role === 'viewer') addAppNotification('Location available', 'The traveller has shared a location with you.', 'location');
+      hasSeenJourneyLocation = true;
+    } else {
+      $('journeyStatus').textContent = 'Waiting for location';
+      $('lastUpdated').textContent = 'The traveller has not shared a location yet.';
+      $('metricLocation').textContent = 'Waiting';
+      $('metricUpdated').textContent = '—';
     }
   } catch (error) {
     console.warn('Journey refresh:', error);
@@ -238,6 +296,14 @@ async function sendUpdate(message) {
   await refreshJourney();
 }
 
+$('notificationToggle').addEventListener('click', () => {
+  const panel = $('notificationPanel');
+  const opening = panel.hidden;
+  panel.hidden = !opening;
+  $('notificationToggle').setAttribute('aria-expanded', String(opening));
+  if (opening) { notifications.forEach(item => { item.read = true; }); renderNotifications(); }
+});
+$('clearNotificationsBtn').addEventListener('click', () => { notifications.forEach(item => { item.read = true; }); renderNotifications(); });
 $('homeConnectBtn').addEventListener('click', openConnectScreen);
 $('privacyConnectBtn').addEventListener('click', openConnectScreen);
 $('bottomConnectBtn').addEventListener('click', openConnectScreen);
@@ -398,6 +464,12 @@ $('endBtn').addEventListener('click', async () => {
     catch (error) { console.warn('Disconnect:', error); }
   }
   updates = [];
+  knownUpdateKeys.clear();
+  notifications = [];
+  notificationsReady = false;
+  hasSeenJourneyLocation = false;
+  lastRenderedLocationKey = '';
+  renderNotifications();
   emergencyContact = null;
   emergencyLoaded = false;
   $('workspace').hidden = true;
