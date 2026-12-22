@@ -174,3 +174,30 @@ footer{letter-spacing:.02em}
 .location-address small{display:block;margin-top:3px;color:var(--muted);font-size:11px;line-height:1.45}
 .location-address .address-status{margin-left:auto;white-space:nowrap;font-size:10px;color:var(--muted)}
 @media(max-width:480px){.emergency-view{align-items:flex-start;flex-direction:column;gap:6px}}
+
+
+/* Premium journey dashboard and in-app activity centre */
+.dashboard-subtitle{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.workspace-actions{display:flex;align-items:center;gap:8px}
+.notification-toggle{position:relative;width:42px;height:42px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--deep);font-size:22px;cursor:pointer;box-shadow:0 5px 16px #31562b08}
+.notification-toggle i{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:20px;background:#d76c4d;color:#fff;font:800 9px/18px 'DM Sans',sans-serif;font-style:normal}
+.notification-panel{padding:17px 18px;box-shadow:0 15px 38px #28472b10}
+.notification-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.notification-panel-head h3{font-size:16px;margin:5px 0 0}
+.notification-panel-head .text-btn{font-size:10px;padding:8px 10px}
+.notification-list{margin-top:10px}
+.notification-item{display:flex;gap:11px;align-items:flex-start;padding:12px 2px;border-top:1px solid #edf1ea}
+.notification-symbol{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:11px;background:#eff6e9;color:var(--deep);font-size:15px}
+.notification-copy{min-width:0;flex:1}
+.notification-copy b{display:block;font-size:11px}
+.notification-copy p{font-size:10px;line-height:1.5;color:var(--muted);margin:3px 0}
+.notification-copy time{font-size:9px;color:#9aa49a}
+.notification-item.unread .notification-symbol{background:#e5f1dc;box-shadow:0 0 0 3px #f4f8f0}
+.notification-empty{padding:15px 2px;color:var(--muted);font-size:11px}
+.dashboard-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.metric-card{min-width:0;display:flex;align-items:center;gap:9px;padding:13px 11px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 7px 18px #31562b06}
+.metric-icon{width:31px;height:31px;display:grid;place-items:center;flex:none;border-radius:10px;background:var(--soft);color:var(--deep);font-size:15px}
+.metric-card div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.metric-card small{font-size:8px;letter-spacing:.7px;color:#91a08d;font-weight:800}
+.metric-card b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#354638}
+@media(max-width:600px){.workspace-actions{gap:6px}.workspace-actions .disconnect-btn{padding:9px 10px;font-size:10px}.dashboard-metrics{gap:6px}.metric-card{gap:6px;padding:10px 7px}.metric-icon{width:26px;height:26px;font-size:13px}.metric-card small{font-size:7px}.metric-card b{font-size:9px}.notification-panel{padding:15px}}
