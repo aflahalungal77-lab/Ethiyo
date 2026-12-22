@@ -15,6 +15,10 @@ let pollTimer = null;
 let lastLocationSentAt = 0;
 let updates = [];
 let generatedPinValue = '';
+let lastGeocodedAt = 0;
+let lastGeocodedKey = '';
+let emergencyContact = null;
+let emergencyLoaded = false;
 
 
 function setStatus(message, error = true) {
@@ -73,6 +77,71 @@ async function updateMap(lat, lng) {
   else marker.setLatLng(point);
   map.setView(point, 15);
 }
+function parseEmergencyUpdate(item) {
+  const message = String(item?.message || '');
+  if (!message.startsWith('ETHIYO_EMERGENCY|')) return null;
+  const parts = message.split('|');
+  if (parts[1] === 'CLEAR') return { cleared: true, created_at: item.created_at };
+  if (parts.length < 4) return null;
+  try {
+    return { name: decodeURIComponent(parts[1]), phone: decodeURIComponent(parts.slice(2).join('|')), created_at: item.created_at };
+  } catch { return null; }
+}
+function syncEmergencyContact() {
+  const form = $('emergencyForm');
+  const view = $('emergencyView');
+  const isTraveller = activeSession?.role === 'traveller';
+  form.hidden = !isTraveller;
+  view.hidden = !emergencyContact;
+  $('emergencyDescription').textContent = isTraveller
+    ? 'Add a trusted person. Their details will be visible to the connected viewer.'
+    : 'Contact shared by the traveller for this journey.';
+  if (emergencyContact) {
+    $('emergencyName').textContent = emergencyContact.name;
+    $('emergencyPhone').textContent = emergencyContact.phone;
+    $('emergencyPhone').href = 'tel:' + emergencyContact.phone.replace(/[^+\\d]/g, '');
+  } else {
+    $('emergencyName').textContent = 'Not added yet';
+    $('emergencyPhone').textContent = '';
+    $('emergencyPhone').removeAttribute('href');
+  }
+  $('removeEmergencyBtn').hidden = !isTraveller || !emergencyContact;
+}
+function syncEmergencyFromUpdates(items) {
+  const entries = items.map(parseEmergencyUpdate).filter(Boolean);
+  if (!entries.length) return;
+  const latest = entries.sort((a,b) => new Date(b.created_at) - new Date(a.created_at))[0];
+  emergencyContact = latest.cleared ? null : latest;
+  emergencyLoaded = true;
+  syncEmergencyContact();
+}
+async function reverseGeocode(lat, lng) {
+  const key = lat.toFixed(4) + ',' + lng.toFixed(4);
+  const now = Date.now();
+  if (key === lastGeocodedKey && now - lastGeocodedAt < 60000) return;
+  if (now - lastGeocodedAt < 15000) return;
+  lastGeocodedAt = now;
+  lastGeocodedKey = key;
+  $('addressStatus').textContent = 'Finding place…';
+  try {
+    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) + '&zoom=18&addressdetails=1';
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('Address lookup unavailable');
+    const result = await response.json();
+    const a = result.address || {};
+    const place = a.amenity || a.shop || a.tourism || a.leisure || a.building || a.office || a.university || a.college || a.school || a.commercial || result.name || a.road || 'Current location';
+    const area = a.suburb || a.neighbourhood || a.city_district || a.town || a.city || a.village || a.county || '';
+    const region = [area, a.state, a.country].filter(Boolean);
+    $('locationPlace').textContent = [place, area && area.toLowerCase() !== String(place).toLowerCase() ? area : ''].filter(Boolean).join(', ');
+    $('locationDetail').textContent = region.length ? region.join(', ') : (result.display_name || 'Place name unavailable');
+    $('addressStatus').textContent = 'Address estimate';
+  } catch (error) {
+    console.warn('Address lookup:', error);
+    $('locationPlace').textContent = 'Location received';
+    $('locationDetail').textContent = 'Place name could not be loaded. Coordinates are still available on the map.';
+    $('addressStatus').textContent = 'Unavailable';
+  }
+}
 function renderUpdates() {
   $('updateCount').textContent = updates.length + (updates.length === 1 ? ' update' : ' updates');
   $('updatesList').innerHTML = updates.length ? updates.map(item =>
@@ -87,6 +156,7 @@ function showWorkspace(role) {
   $('pairingPanel').hidden = true;
   $('workspace').hidden = false;
   $('travellerControls').hidden = role !== 'traveller';
+  syncEmergencyContact();
   $('roleLabel').textContent = role === 'traveller' ? 'TRAVELLER MODE' : 'VIEWER MODE';
   $('workspaceTitle').textContent = role === 'traveller' ? 'Your journey' : 'Following a journey';
   initMap().then(() => setTimeout(() => map && map.invalidateSize(), 120)).catch(error => {
@@ -129,9 +199,11 @@ async function refreshJourney() {
   try {
     const data = await invokeFunction('snapshot', { session_token: activeSession.token });
     updates = Array.isArray(data.updates) ? data.updates : [];
+    syncEmergencyFromUpdates(updates);
     renderUpdates();
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
       updateMap(data.location.latitude, data.location.longitude).catch(error => console.warn('Map:', error));
+      reverseGeocode(data.location.latitude, data.location.longitude);
       $('journeyStatus').textContent = 'Location received';
       $('lastUpdated').textContent = 'Updated ' + new Date(data.location.recorded_at).toLocaleTimeString();
     }
@@ -236,6 +308,43 @@ $('updateForm').addEventListener('submit', async event => {
   finally { if (submit) submit.disabled = false; }
 });
 
+$('emergencyForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeSession || activeSession.role !== 'traveller') return;
+  const name = $('emergencyNameInput').value.trim();
+  const phone = $('emergencyPhoneInput').value.trim();
+  const digits = phone.replace(/\\D/g, '');
+  if (name.length < 2) { $('emergencyStatus').textContent = 'Enter the contact name.'; return; }
+  if (digits.length < 7 || digits.length > 15) { $('emergencyStatus').textContent = 'Enter a valid phone number with country code if needed.'; return; }
+  const button = $('saveEmergencyBtn');
+  button.disabled = true;
+  $('emergencyStatus').textContent = 'Sharing contact…';
+  try {
+    const message = 'ETHIYO_EMERGENCY|' + encodeURIComponent(name) + '|' + encodeURIComponent(phone);
+    await sendUpdate(message);
+    emergencyContact = { name, phone };
+    syncEmergencyContact();
+    $('emergencyStatus').textContent = 'Contact shared with the connected viewer.';
+  } catch (error) {
+    $('emergencyStatus').textContent = error.message || 'Could not share contact.';
+  } finally { button.disabled = false; }
+});
+$('removeEmergencyBtn').addEventListener('click', async () => {
+  if (!activeSession || activeSession.role !== 'traveller' || !emergencyContact) return;
+  const button = $('removeEmergencyBtn');
+  button.disabled = true;
+  try {
+    await sendUpdate('ETHIYO_EMERGENCY|CLEAR');
+    emergencyContact = null;
+    syncEmergencyContact();
+    $('emergencyStatus').textContent = 'Emergency contact removed.';
+    $('emergencyNameInput').value = '';
+    $('emergencyPhoneInput').value = '';
+  } catch (error) {
+    $('emergencyStatus').textContent = error.message || 'Could not remove contact.';
+  } finally { button.disabled = false; }
+});
+
 $('locationBtn').addEventListener('click', () => {
   if (!activeSession || activeSession.role !== 'traveller') return;
   if (!navigator.geolocation) return alert('Location is not supported by this browser.');
@@ -254,6 +363,7 @@ $('locationBtn').addEventListener('click', () => {
     if (now - lastLocationSentAt < 12000) return;
     lastLocationSentAt = now;
     updateMap(latitude, longitude).catch(error => console.warn('Map:', error));
+    reverseGeocode(latitude, longitude);
     $('journeyStatus').textContent = 'Sharing your location';
     $('lastUpdated').textContent = 'Updated ' + new Date(position.timestamp).toLocaleTimeString();
     try {
@@ -279,6 +389,8 @@ $('endBtn').addEventListener('click', async () => {
     catch (error) { console.warn('Disconnect:', error); }
   }
   updates = [];
+  emergencyContact = null;
+  emergencyLoaded = false;
   $('workspace').hidden = true;
   $('codeScreen').hidden = true;
   $('connectScreen').hidden = true;
