@@ -33,15 +33,39 @@ function syncRoleFields() {
     : 'Enter the 6-digit PIN shared by the traveller.';
   $('pairBtn').innerHTML = traveller ? 'Create journey <span>→</span>' : 'Join journey <span>→</span>';
 }
-function initMap() {
-  if (map || !window.L) return;
-  map = L.map('map').setView([10.8505, 76.2711], 7);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-  }).addTo(map);
+let leafletPromise = null;
+function ensureLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletPromise) return leafletPromise;
+  leafletPromise = new Promise((resolve, reject) => {
+    if (!document.querySelector('link[data-leaflet-css]')) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      css.dataset.leafletCss = 'true';
+      document.head.appendChild(css);
+    }
+    const script = document.createElement('script');
+    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.onload = resolve;
+    script.onerror = () => { leafletPromise = null; reject(new Error('Map library could not load. Check your connection.')); };
+    document.head.appendChild(script);
+  });
+  return leafletPromise;
 }
-function updateMap(lat, lng) {
-  initMap();
+async function initMap() {
+  if (map) return map;
+  await ensureLeaflet();
+  if (!map) {
+    map = L.map('map').setView([10.8505, 76.2711], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+  }
+  return map;
+}
+async function updateMap(lat, lng) {
+  await initMap();
   if (!map) return;
   const point = [lat, lng];
   if (!marker) marker = L.marker(point).addTo(map);
@@ -64,11 +88,32 @@ function showWorkspace(role) {
   $('travellerControls').hidden = role !== 'traveller';
   $('roleLabel').textContent = role === 'traveller' ? 'TRAVELLER MODE' : 'VIEWER MODE';
   $('workspaceTitle').textContent = role === 'traveller' ? 'Your journey' : 'Following a journey';
-  initMap();
-  setTimeout(() => map && map.invalidateSize(), 120);
+  initMap().then(() => setTimeout(() => map && map.invalidateSize(), 120)).catch(error => {
+    $('journeyStatus').textContent = error.message;
+  });
+}
+let supabasePromise = null;
+async function ensureSupabase() {
+  if (supabase) return supabase;
+  if (!supabasePromise) {
+    supabasePromise = new Promise((resolve, reject) => {
+      if (window.supabase?.createClient) return resolve(window.supabase);
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/@supabase/supabase-js@2';
+      script.onload = () => window.supabase?.createClient ? resolve(window.supabase) : reject(new Error('Supabase library did not initialise.'));
+      script.onerror = () => { supabasePromise = null; reject(new Error('Could not load the connection service. Check your internet.')); };
+      document.head.appendChild(script);
+    }).then(client => {
+      supabase = client.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      return supabase;
+    });
+  }
+  return supabasePromise;
 }
 async function invokeFunction(action, body = {}) {
-  if (!supabase) throw new Error('Supabase connection is not ready.');
+  await ensureSupabase();
   const { data, error } = await supabase.functions.invoke('ethiyo-api', { body: { ...body, action } });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
@@ -85,7 +130,7 @@ async function refreshJourney() {
     updates = Array.isArray(data.updates) ? data.updates : [];
     renderUpdates();
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
-      updateMap(data.location.latitude, data.location.longitude);
+      updateMap(data.location.latitude, data.location.longitude).catch(error => console.warn('Map:', error));
       $('journeyStatus').textContent = 'Location received';
       $('lastUpdated').textContent = 'Updated ' + new Date(data.location.recorded_at).toLocaleTimeString();
     }
@@ -207,7 +252,7 @@ $('locationBtn').addEventListener('click', () => {
     const now = Date.now();
     if (now - lastLocationSentAt < 12000) return;
     lastLocationSentAt = now;
-    updateMap(latitude, longitude);
+    updateMap(latitude, longitude).catch(error => console.warn('Map:', error));
     $('journeyStatus').textContent = 'Sharing your location';
     $('lastUpdated').textContent = 'Updated ' + new Date(position.timestamp).toLocaleTimeString();
     try {
@@ -261,11 +306,6 @@ $('installBtn').addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { installPrompt = null; $('installBtn').hidden = true; });
 
 window.addEventListener('load', () => {
-  if (window.supabase?.createClient) {
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-    });
-  }
   try {
     const saved = JSON.parse(sessionStorage.getItem('ethiyo_session') || 'null');
     if (saved?.token && saved?.journeyId && ['traveller', 'viewer'].includes(saved.role)) {
