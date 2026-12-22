@@ -143,8 +143,9 @@ async function reverseGeocode(lat, lng) {
   }
 }
 function renderUpdates() {
-  $('updateCount').textContent = updates.length + (updates.length === 1 ? ' update' : ' updates');
-  $('updatesList').innerHTML = updates.length ? updates.map(item =>
+  const visibleUpdates = updates.filter(item => !String(item?.message || '').startsWith('ETHIYO_EMERGENCY|'));
+  $('updateCount').textContent = visibleUpdates.length + (visibleUpdates.length === 1 ? ' update' : ' updates');
+  $('updatesList').innerHTML = visibleUpdates.length ? visibleUpdates.map(item =>
     '<article class="update-item"><b>' + escapeHTML(item.message) + '</b><time>' +
     new Date(item.created_at).toLocaleString() + '</time></article>'
   ).join('') : '<p class="empty-state">Updates will appear here.</p>';
