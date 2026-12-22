@@ -8,7 +8,6 @@
   <title>Ethiyo? — Journey sharing</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./ethiyo.png" type="image/png">
-  
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script defer src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -19,56 +18,66 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="Ethiyo home"><img class="brand-logo" src="./ethiyo.png" alt="Ethiyo logo"></a>
-      <button id="installBtn" class="install-btn" hidden>Install app</button>
+      <button id="installBtn" class="install-btn" hidden>Install app <span>↓</span></button>
     </header>
-
     <main>
       <section class="home-screen" id="homeScreen">
-        <div class="home-hero"><div class="eyebrow"><span class="live-dot"></span> A little closer, wherever you go</div><img class="home-logo" src="./ethiyo.png" alt="Ethiyo?"><h1>Every journey,<br><span>closer to home.</span></h1><p>Let your family follow along, wherever the road takes you.</p><button id="homeConnectBtn" class="primary-btn home-connect" type="button">Connect <span>→</span></button><div class="home-trust"><span>⌖</span> You choose when to share your location.</div></div>
-      </section>
-      <section class="connect-screen" id="connectScreen" hidden><button id="backHomeBtn" class="back-btn" type="button">← Back</button>
-      <section class="intro">
-        <div class="eyebrow"><span class="live-dot"></span> JOURNEY, WITH PEACE OF MIND</div>
-        <img class="intro-logo" src="./ethiyo.png" alt="Ethiyo — journey sharing">
-        <p class="intro-copy">A simple way to let your people know you’re on your way.</p>
+        <div class="home-hero">
+          <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+          <div class="eyebrow"><span class="live-dot"></span> A little closer, wherever you go</div>
+          <img class="home-logo" src="./ethiyo.png" alt="Ethiyo?">
+          <h1>Every journey,<br><span>closer to home.</span></h1>
+          <p>Let your people follow along, one little update at a time.</p>
+          <button id="homeConnectBtn" class="primary-btn home-connect" type="button">Connect your journey <span>→</span></button>
+          <div class="home-trust"><span>♡</span> You’re always in control of what you share.</div>
+          <div class="hero-decoration decor-leaf">✳</div><div class="hero-decoration decor-spark">✦</div>
+        </div>
+        <section class="home-section how-section">
+          <div class="section-kicker">MADE TO FEEL SIMPLE</div>
+          <h2>Your journey, in <span>three little steps.</span></h2>
+          <div class="steps-grid">
+            <article class="step-card"><div class="step-icon">✦</div><span class="step-number">01</span><h3>Create a PIN</h3><p>Start a journey and get a private, one-time code.</p></article>
+            <article class="step-card"><div class="step-icon">↗</div><span class="step-number">02</span><h3>Connect phones</h3><p>Share the PIN with someone you trust.</p></article>
+            <article class="step-card"><div class="step-icon">⌖</div><span class="step-number">03</span><h3>Keep in touch</h3><p>Share your location and small journey updates.</p></article>
+          </div>
+        </section>
+        <section class="home-section privacy-section">
+          <div class="privacy-art" aria-hidden="true"><span class="privacy-ring">♡</span><i class="privacy-leaf leaf-a">✿</i><i class="privacy-leaf leaf-b">✦</i></div>
+          <div class="privacy-copy"><div class="section-kicker">YOUR JOURNEY. YOUR CHOICE.</div><h2>Sharing that feels <span>right.</span></h2><p>Location sharing starts only when you choose. Pause it whenever you like, and disconnect when your journey is done.</p><button class="subtle-link" id="privacyConnectBtn" type="button">Get connected <span>→</span></button></div>
+        </section>
+        <section class="home-bottom-cta"><div><span class="tiny-spark">✦</span><h2>Ready when you are.</h2><p>A little peace of mind for the road ahead.</p></div><button id="bottomConnectBtn" class="primary-btn" type="button">Let’s connect <span>→</span></button></section>
       </section>
 
-      <section class="panel pairing-panel" id="pairingPanel">
-        <div class="panel-heading">
-          <div><span class="step-label">GET STARTED</span><h2>Connect your journey</h2></div>
-          <span class="lock-icon" aria-hidden="true">⌑</span>
-        </div>
-        <p class="muted">Connect two phones with a one-time PIN. Share only with people you trust.</p>
-        <div class="role-switch" role="group" aria-label="Choose your role">
-          <button class="role-option active" data-role="traveller" type="button"><span>↗</span><b>I’m travelling</b><small>Share my journey</small></button>
-          <button class="role-option" data-role="viewer" type="button"><span>⌖</span><b>I’m at home</b><small>Follow a journey</small></button>
-        </div>
-        <label for="displayName">Your name</label>
-        <input id="displayName" type="text" maxlength="40" placeholder="Enter your name" autocomplete="name">
-        <label for="pinInput">6-digit PIN</label>
-        <input id="pinInput" class="pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-describedby="pinHelp">
-        <p id="pinHelp" class="field-help">The traveller creates a code and shares it privately with the viewer.</p>
-        <button id="pairBtn" class="primary-btn" type="button">Continue <span>→</span></button>
-        <p id="pairStatus" class="status-message" role="status" aria-live="polite"></p>
+      <section class="connect-screen" id="connectScreen" hidden>
+        <button id="backHomeBtn" class="back-btn" type="button">← Back home</button>
+        <section class="intro"><div class="eyebrow"><span class="live-dot"></span> JOURNEY, WITH PEACE OF MIND</div><h1>Let’s get you connected.</h1><p class="intro-copy">Choose your side of the journey.</p></section>
+        <section class="panel pairing-panel" id="pairingPanel">
+          <div class="panel-heading"><div><span class="step-label">GET STARTED</span><h2>Connect your journey</h2></div><span class="lock-icon" aria-hidden="true">⌑</span></div>
+          <p class="muted">Connect two phones with a one-time PIN. Share only with people you trust.</p>
+          <div class="role-switch" role="group" aria-label="Choose your role">
+            <button class="role-option active" data-role="traveller" type="button"><span>↗</span><b>I’m travelling</b><small>Share my journey</small></button>
+            <button class="role-option" data-role="viewer" type="button"><span>⌖</span><b>I’m at home</b><small>Follow a journey</small></button>
+          </div>
+          <label for="displayName">Your name</label><input id="displayName" type="text" maxlength="40" placeholder="Enter your name" autocomplete="name">
+          <label for="pinInput">6-digit PIN</label><input id="pinInput" class="pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-describedby="pinHelp">
+          <p id="pinHelp" class="field-help">We’ll create a one-time PIN for you to share with your viewer.</p>
+          <button id="pairBtn" class="primary-btn" type="button">Create journey <span>→</span></button>
+          <p id="pairStatus" class="status-message" role="status" aria-live="polite"></p>
+        </section>
+        <section class="code-screen panel" id="codeScreen" hidden><span class="step-label">YOUR CONNECTION CODE</span><h2>Share this PIN</h2><p class="muted">They can enter this code on their phone to follow your journey. It expires in 10 minutes.</p><div class="generated-pin" id="generatedPin">------</div><div class="pin-actions"><button id="copyPinBtn" class="primary-btn" type="button">Copy PIN</button><button id="continueDashboardBtn" class="text-btn" type="button">Open dashboard →</button></div><p id="pinCopyStatus" class="field-help" aria-live="polite"></p></section>
+        <p class="privacy-note">Your location is shared only after you choose to start. You can stop sharing at any time.</p>
       </section>
 
-      <section class="code-screen panel" id="codeScreen" hidden><span class="step-label">YOUR CONNECTION CODE</span><h2>Share this PIN</h2><p class="muted">They can enter this code on their phone to follow your journey. It expires in 10 minutes.</p><div class="generated-pin" id="generatedPin">------</div><div class="pin-actions"><button id="copyPinBtn" class="primary-btn" type="button">Copy PIN</button><button id="continueDashboardBtn" class="text-btn" type="button">Open dashboard →</button></div><p id="pinCopyStatus" class="field-help" aria-live="polite"></p></section>
       <section class="workspace" id="workspace" hidden>
-        <div class="workspace-head"><div><span class="step-label" id="roleLabel">YOUR JOURNEY</span><h2 id="workspaceTitle">Journey dashboard</h2></div><button id="endBtn" class="text-btn" type="button">Disconnect</button></div>
-        <div class="journey-card"><div class="journey-status"><span class="live-dot"></span><span id="journeyStatus">Waiting for location</span></div><p id="lastUpdated">No location shared yet</p></div>
-        <div id="map" role="application" aria-label="Journey map"></div>
-        <div id="travellerControls" class="panel update-panel">
-          <h3>Share an update</h3><p class="muted">Send a short update to the person following your journey.</p>
-          <div class="quick-updates"><button type="button" data-update="Started my journey">Started</button><button type="button" data-update="Reached a stop">Reached a stop</button><button type="button" data-update="On the way">On the way</button></div>
-          <form id="updateForm"><label for="updateText">Your message</label><div class="message-row"><input id="updateText" maxlength="240" placeholder="e.g. Got on the bus"><button class="send-btn" type="submit" aria-label="Send update">↑</button></div></form>
-          <button id="locationBtn" class="primary-btn" type="button">Start sharing location</button>
-          <p class="field-help">Keep Ethiyo open while travelling. Location sharing stops when you disconnect or end the journey.</p>
-        </div>
-        <div class="panel updates-panel"><div class="updates-heading"><h3>Journey updates</h3><span id="updateCount">0 updates</span></div><div id="updatesList" class="updates-list"><p class="empty-state">Updates will appear here.</p></div></div>
+        <div class="workspace-head"><div><span class="step-label" id="roleLabel">YOUR JOURNEY</span><h2 id="workspaceTitle">Journey dashboard</h2></div><button id="endBtn" class="text-btn disconnect-btn" type="button">Disconnect</button></div>
+        <section class="journey-card"><div class="journey-status"><span class="live-dot"></span><span id="journeyStatus">Waiting for location</span></div><p id="lastUpdated">No location shared yet</p><div class="journey-card-foot"><span>ETHIYO JOURNEY</span><span class="journey-heart">♡</span></div></section>
+        <section class="dashboard-section map-section"><div class="dash-section-head"><div><span class="step-label">LIVE JOURNEY</span><h3>On the map</h3></div><span class="map-tag">⌖ Location</span></div><div id="map" role="application" aria-label="Journey map"></div><p class="map-caption">The map updates when the traveller shares a new location.</p></section>
+        <section id="travellerControls" class="panel update-panel"><div class="dash-section-head"><div><span class="step-label">TRAVELLER TOOLS</span><h3>Share an update</h3></div><span class="tool-emoji">✦</span></div><p class="muted">Send a little note to the person following your journey.</p><div class="quick-updates"><button type="button" data-update="Started my journey">Started</button><button type="button" data-update="Reached a stop">Reached a stop</button><button type="button" data-update="On the way">On the way</button></div><form id="updateForm"><label for="updateText">Your message</label><div class="message-row"><input id="updateText" maxlength="240" placeholder="e.g. Got on the bus"><button class="send-btn" type="submit" aria-label="Send update">↑</button></div></form><button id="locationBtn" class="primary-btn" type="button">Start sharing location <span>⌖</span></button><p class="field-help">Keep Ethiyo open while travelling. You can stop sharing at any time.</p></section>
+        <section class="panel updates-panel"><div class="updates-heading"><div><span class="step-label">LITTLE MOMENTS</span><h3>Journey updates</h3></div><span id="updateCount">0 updates</span></div><div id="updatesList" class="updates-list"><p class="empty-state">Updates will appear here.</p></div></section>
+        <p class="privacy-note">Only connected people can view this journey. Disconnect when you’re done.</p>
       </section>
-      <p class="privacy-note">Your location is shared only after you choose to start. You can stop sharing at any time.</p>
     </main>
-    <footer>Made to keep journeys connected <span>·</span> Ethiyo</footer>
+    <footer>Made with care for the roads we travel <span>·</span> Ethiyo</footer>
   </div>
   <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.warn));</script>
 </body>
