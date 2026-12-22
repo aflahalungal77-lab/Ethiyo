@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ml">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,8 +7,8 @@
   <meta name="description" content="Ethiyo helps you share your journey with people you trust.">
   <title>എത്തിയോ? — Journey sharing</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="icon" href="./ethiyo.png" type="image/svg+xml">
+  
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script defer src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -18,41 +18,41 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Ethiyo home"><img class="brand-logo" src="./icons/icon.svg" alt="Ethiyo logo"></a>
+      <a class="brand" href="./" aria-label="Ethiyo home"><img class="brand-logo" src="./ethiyo.png" alt="Ethiyo logo"></a>
       <button id="installBtn" class="install-btn" hidden>Install app</button>
     </header>
 
     <main>
       <section class="home-screen" id="homeScreen">
-        <div class="home-hero"><div class="eyebrow"><span class="live-dot"></span> YOUR JOURNEY, CONNECTED</div><img class="home-logo" src="./icons/icon.svg" alt="Ethiyo?"><h1>Every journey,<br><span>closer to home.</span></h1><p>Let your family know where you are, as you travel.</p><button id="homeConnectBtn" class="primary-btn home-connect" type="button">Connect <span>→</span></button><div class="home-trust"><span>⌖</span> Share your location only when you choose.</div></div>
+        <div class="home-hero"><div class="eyebrow"><span class="live-dot"></span> നിന്റെ യാത്ര, വീട്ടുകാരോടൊപ്പം</div><img class="home-logo" src="./ethiyo.png" alt="Ethiyo?"><h1>ഓരോ യാത്രയും,<br><span>വീട്ടുകാർക്കൊപ്പം.</span></h1><p>നീ എവിടെയെത്തി എന്ന് വീട്ടുകാർക്ക് അറിയിക്കാം.</p><button id="homeConnectBtn" class="primary-btn home-connect" type="button">Connect <span>→</span></button><div class="home-trust"><span>⌖</span> നീ അനുവദിക്കുമ്പോൾ മാത്രം ലൊക്കേഷൻ പങ്കിടും.</div></div>
       </section>
       <section class="connect-screen" id="connectScreen" hidden><button id="backHomeBtn" class="back-btn" type="button">← Back</button>
       <section class="intro">
         <div class="eyebrow"><span class="live-dot"></span> JOURNEY, WITH PEACE OF MIND</div>
-        <img class="intro-logo" src="./icons/icon.svg" alt="Ethiyo — journey sharing">
+        <img class="intro-logo" src="./ethiyo.png" alt="Ethiyo — journey sharing">
         <p class="intro-copy">A simple way to let your people know you’re on your way.</p>
       </section>
 
       <section class="panel pairing-panel" id="pairingPanel">
         <div class="panel-heading">
-          <div><span class="step-label">GET STARTED</span><h2>Connect your journey</h2></div>
+          <div><span class="step-label">GET STARTED</span><h2>യാത്ര ബന്ധിപ്പിക്കാം</h2></div>
           <span class="lock-icon" aria-hidden="true">⌑</span>
         </div>
-        <p class="muted">Pair two devices with a one-time code. Only share your location with someone you trust.</p>
+        <p class="muted">ഒരു PIN ഉപയോഗിച്ച് രണ്ട് ഫോണുകൾ ബന്ധിപ്പിക്കാം. വിശ്വസിക്കുന്നവരുമായി മാത്രം യാത്ര പങ്കിടുക.</p>
         <div class="role-switch" role="group" aria-label="Choose your role">
-          <button class="role-option active" data-role="traveller" type="button"><span>↗</span><b>I’m travelling</b><small>Share my journey</small></button>
-          <button class="role-option" data-role="viewer" type="button"><span>⌖</span><b>I’m at home</b><small>Follow a journey</small></button>
+          <button class="role-option active" data-role="traveller" type="button"><span>↗</span><b>ഞാൻ യാത്രയിലാണ്</b><small>എന്റെ യാത്ര പങ്കിടാം</small></button>
+          <button class="role-option" data-role="viewer" type="button"><span>⌖</span><b>ഞാൻ വീട്ടിലാണ്</b><small>യാത്ര കാണാം</small></button>
         </div>
-        <label for="displayName">Your name</label>
-        <input id="displayName" type="text" maxlength="40" placeholder="Enter your name" autocomplete="name">
-        <label for="pinInput">6-digit pairing code</label>
+        <label for="displayName">പേര്</label>
+        <input id="displayName" type="text" maxlength="40" placeholder="പേര് നൽകുക" autocomplete="name">
+        <label for="pinInput">6 അക്ക PIN</label>
         <input id="pinInput" class="pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-describedby="pinHelp">
         <p id="pinHelp" class="field-help">The traveller creates a code and shares it privately with the viewer.</p>
-        <button id="pairBtn" class="primary-btn" type="button">Continue <span>→</span></button>
+        <button id="pairBtn" class="primary-btn" type="button">തുടരാം <span>→</span></button>
         <p id="pairStatus" class="status-message" role="status" aria-live="polite"></p>
       </section>
 
-      <section class="code-screen panel" id="codeScreen" hidden><span class="step-label">YOUR CONNECTION CODE</span><h2>Share this PIN with family</h2><p class="muted">They can enter this code on their phone to follow your journey. It expires in 10 minutes.</p><div class="generated-pin" id="generatedPin">------</div><div class="pin-actions"><button id="copyPinBtn" class="primary-btn" type="button">Copy PIN</button><button id="continueDashboardBtn" class="text-btn" type="button">Open dashboard →</button></div><p id="pinCopyStatus" class="field-help" aria-live="polite"></p></section>
+      <section class="code-screen panel" id="codeScreen" hidden><span class="step-label">YOUR CONNECTION CODE</span><h2>ഈ PIN വീട്ടുകാർക്ക് നൽകൂ</h2><p class="muted">They can enter this code on their phone to follow your journey. It expires in 10 minutes.</p><div class="generated-pin" id="generatedPin">------</div><div class="pin-actions"><button id="copyPinBtn" class="primary-btn" type="button">Copy PIN</button><button id="continueDashboardBtn" class="text-btn" type="button">Dashboard തുറക്കാം →</button></div><p id="pinCopyStatus" class="field-help" aria-live="polite"></p></section>
       <section class="workspace" id="workspace" hidden>
         <div class="workspace-head"><div><span class="step-label" id="roleLabel">YOUR JOURNEY</span><h2 id="workspaceTitle">Journey dashboard</h2></div><button id="endBtn" class="text-btn" type="button">Disconnect</button></div>
         <div class="journey-card"><div class="journey-status"><span class="live-dot"></span><span id="journeyStatus">Waiting for location</span></div><p id="lastUpdated">No location shared yet</p></div>
@@ -61,7 +61,7 @@
           <h3>Share an update</h3><p class="muted">Send a short update to the person following your journey.</p>
           <div class="quick-updates"><button type="button" data-update="Started my journey">Started</button><button type="button" data-update="Reached a stop">Reached a stop</button><button type="button" data-update="On the way">On the way</button></div>
           <form id="updateForm"><label for="updateText">Your message</label><div class="message-row"><input id="updateText" maxlength="240" placeholder="e.g. Got on the bus"><button class="send-btn" type="submit" aria-label="Send update">↑</button></div></form>
-          <button id="locationBtn" class="primary-btn" type="button">Start sharing location</button>
+          <button id="locationBtn" class="primary-btn" type="button">ലൊക്കേഷൻ പങ്കിടാൻ തുടങ്ങുക</button>
           <p class="field-help">Keep Ethiyo open while travelling. Location sharing stops when you disconnect or end the journey.</p>
         </div>
         <div class="panel updates-panel"><div class="updates-heading"><h3>Journey updates</h3><span id="updateCount">0 updates</span></div><div id="updatesList" class="updates-list"><p class="empty-state">Updates will appear here.</p></div></div>
