@@ -62,9 +62,17 @@ async function initMap() {
   await ensureLeaflet();
   if (!map) {
     map = L.map('map').setView([10.8505, 76.2711], 7);
+    // Satellite imagery base layer.
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19,
       attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+    }).addTo(map);
+
+    // Transparent place-name and boundary overlay for a satellite-hybrid map.
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      opacity: 0.95,
+      attribution: 'Labels &copy; Esri'
     }).addTo(map);
   }
   return map;
