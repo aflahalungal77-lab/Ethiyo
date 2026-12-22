@@ -11,7 +11,9 @@ let map = null;
 let marker = null;
 let pollTimer = null;
 let lastLocationSentAt = 0;
-let updates = [];\nlet generatedPinValue = '';\n
+let updates = [];
+let generatedPinValue = '';
+
 
 function setStatus(message, error = true) {
   $('pairStatus').textContent = message;
@@ -52,6 +54,9 @@ function renderUpdates() {
   ).join('') : '<p class="empty-state">Updates will appear here.</p>';
 }
 function showWorkspace(role) {
+  $('homeScreen').hidden = true;
+  $('connectScreen').hidden = true;
+  $('codeScreen').hidden = true;
   $('pairingPanel').hidden = true;
   $('workspace').hidden = false;
   $('travellerControls').hidden = role !== 'traveller';
@@ -104,7 +109,12 @@ async function sendUpdate(message) {
   await refreshJourney();
 }
 
-$('homeConnectBtn').addEventListener('click', () => { $('homeScreen').hidden = true; $('connectScreen').hidden = false; });\n$('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('homeScreen').hidden = false; });\n$('continueDashboardBtn').addEventListener('click', () => showWorkspace('traveller'));\n$('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately with your family.'; } catch { $('pinCopyStatus').textContent = 'Please copy the PIN manually.'; } });\n\ndocument.querySelectorAll('.role-option').forEach(button => {
+$('homeConnectBtn').addEventListener('click', () => { $('homeScreen').hidden = true; $('connectScreen').hidden = false; });
+$('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('homeScreen').hidden = false; });
+$('continueDashboardBtn').addEventListener('click', () => { sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession)); showWorkspace('traveller'); $('journeyStatus').textContent = 'Ready — start sharing when you are'; startPolling(); });
+$('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately with your family.'; } catch { $('pinCopyStatus').textContent = 'Please copy the PIN manually.'; } });
+
+document.querySelectorAll('.role-option').forEach(button => {
   button.addEventListener('click', () => {
     selectedRole = button.dataset.role;
     document.querySelectorAll('.role-option').forEach(item => item.classList.toggle('active', item === button));
@@ -130,10 +140,16 @@ $('pairBtn').addEventListener('click', async () => {
       : await invokeFunction('join', { display_name: displayName, pin });
     if (!data?.session_token || !data?.journey_id) throw new Error('The server response was incomplete.');
     activeSession = { token: data.session_token, journeyId: data.journey_id, role: selectedRole };
-    if (selectedRole === 'traveller' && data.pin) {
-      alert('Your one-time Ethiyo code is: ' + data.pin + '\nShare it privately with the person following your journey. It expires in 10 minutes.');
-    }
     sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession));
+    if (selectedRole === 'traveller' && data.pin) {
+      generatedPinValue = String(data.pin);
+      $('generatedPin').textContent = generatedPinValue;
+      $('homeScreen').hidden = true;
+      $('connectScreen').hidden = true;
+      $('codeScreen').hidden = false;
+      $('pinCopyStatus').textContent = 'This code is valid for 10 minutes. Share it only with your trusted family.';
+      return;
+    }
     showWorkspace(selectedRole);
     $('journeyStatus').textContent = 'Connected — waiting for journey activity';
     await refreshJourney();
@@ -201,6 +217,9 @@ $('endBtn').addEventListener('click', async () => {
   }
   updates = [];
   $('workspace').hidden = true;
+  $('codeScreen').hidden = true;
+  $('connectScreen').hidden = true;
+  $('homeScreen').hidden = false;
   $('pairingPanel').hidden = false;
   $('pinInput').value = '';
   $('journeyStatus').textContent = 'Disconnected';
