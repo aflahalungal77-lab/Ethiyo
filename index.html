@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f8f4">
+  <meta name="description" content="Ethiyo helps you share your journey with people you trust.">
+  <title>എത്തിയോ? — Journey sharing</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script defer src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script defer src="./script.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Ethiyo home"><span class="brand-mark">എ</span><span>എത്തിയോ<span class="brand-question">?</span></span></a>
+      <button id="installBtn" class="install-btn" hidden>Install app</button>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow"><span class="live-dot"></span> JOURNEY, WITH PEACE OF MIND</div>
+        <h1>എത്തിയോ<span>?</span></h1>
+        <p class="intro-copy">A simple way to let your people know you’re on your way.</p>
+      </section>
+
+      <section class="panel pairing-panel" id="pairingPanel">
+        <div class="panel-heading">
+          <div><span class="step-label">GET STARTED</span><h2>Connect your journey</h2></div>
+          <span class="lock-icon" aria-hidden="true">⌑</span>
+        </div>
+        <p class="muted">Pair two devices with a one-time code. Only share your location with someone you trust.</p>
+        <div class="role-switch" role="group" aria-label="Choose your role">
+          <button class="role-option active" data-role="traveller" type="button"><span>↗</span><b>I’m travelling</b><small>Share my journey</small></button>
+          <button class="role-option" data-role="viewer" type="button"><span>⌖</span><b>I’m at home</b><small>Follow a journey</small></button>
+        </div>
+        <label for="displayName">Your name</label>
+        <input id="displayName" type="text" maxlength="40" placeholder="Enter your name" autocomplete="name">
+        <label for="pinInput">6-digit pairing code</label>
+        <input id="pinInput" class="pin-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-describedby="pinHelp">
+        <p id="pinHelp" class="field-help">The traveller creates a code and shares it privately with the viewer.</p>
+        <button id="pairBtn" class="primary-btn" type="button">Continue <span>→</span></button>
+        <p id="pairStatus" class="status-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="workspace" id="workspace" hidden>
+        <div class="workspace-head"><div><span class="step-label" id="roleLabel">YOUR JOURNEY</span><h2 id="workspaceTitle">Journey dashboard</h2></div><button id="endBtn" class="text-btn" type="button">Disconnect</button></div>
+        <div class="journey-card"><div class="journey-status"><span class="live-dot"></span><span id="journeyStatus">Waiting for location</span></div><p id="lastUpdated">No location shared yet</p></div>
+        <div id="map" role="application" aria-label="Journey map"></div>
+        <div id="travellerControls" class="panel update-panel">
+          <h3>Share an update</h3><p class="muted">Send a short update to the person following your journey.</p>
+          <div class="quick-updates"><button type="button" data-update="Started my journey">Started</button><button type="button" data-update="Reached a stop">Reached a stop</button><button type="button" data-update="On the way">On the way</button></div>
+          <form id="updateForm"><label for="updateText">Your message</label><div class="message-row"><input id="updateText" maxlength="240" placeholder="e.g. Got on the bus"><button class="send-btn" type="submit" aria-label="Send update">↑</button></div></form>
+          <button id="locationBtn" class="primary-btn" type="button">Start sharing location</button>
+          <p class="field-help">Keep Ethiyo open while travelling. Location sharing stops when you disconnect or end the journey.</p>
+        </div>
+        <div class="panel updates-panel"><div class="updates-heading"><h3>Journey updates</h3><span id="updateCount">0 updates</span></div><div id="updatesList" class="updates-list"><p class="empty-state">Updates will appear here.</p></div></div>
+      </section>
+      <p class="privacy-note">Your location is shared only after you choose to start. You can stop sharing at any time.</p>
+    </main>
+    <footer>Made to keep journeys connected <span>·</span> Ethiyo</footer>
+  </div>
+  <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.warn));</script>
+</body>
+</html>
