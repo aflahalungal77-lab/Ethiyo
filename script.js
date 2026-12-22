@@ -111,6 +111,8 @@ async function sendUpdate(message) {
 
 $('homeConnectBtn').addEventListener('click', () => { $('homeScreen').hidden = true; $('connectScreen').hidden = false; });
 $('backHomeBtn').addEventListener('click', () => { $('connectScreen').hidden = true; $('homeScreen').hidden = false; });
+$('continueDashboardBtn').addEventListener('click', () => { showWorkspace('traveller'); refreshJourney(); startPolling(); });
+$('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately.'; } catch { $('pinCopyStatus').textContent = 'Copy the PIN manually.'; } });
 $('continueDashboardBtn').addEventListener('click', () => { sessionStorage.setItem('ethiyo_session', JSON.stringify(activeSession)); showWorkspace('traveller'); $('journeyStatus').textContent = 'Ready — start sharing when you are'; startPolling(); });
 $('copyPinBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText(generatedPinValue); $('pinCopyStatus').textContent = 'PIN copied. Share it privately with your family.'; } catch { $('pinCopyStatus').textContent = 'Please copy the PIN manually.'; } });
 
