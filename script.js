@@ -1,7 +1,7 @@
 /* Keep app variables private and avoid collisions with the Supabase CDN global. */
 (() => {
 /* Ethiyo — consent-based journey sharing PWA. */
-const SUPABASE_URL = 'https://xuzqugbevzrmloqrqmyo.supabase.co';
+const SUPABASE_URL = 'https://xuzqugbevzrmloqrjmyo.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_wr7RTh1UFOQyY_ex2wFT6A_suMOqrW9';
 const $ = id => document.getElementById(id);
 
