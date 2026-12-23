@@ -253,16 +253,15 @@ async function refreshJourney() {
   try {
     const data = await invokeFunction('snapshot', { session_token: activeSession.token });
     updates = Array.isArray(data.updates) ? data.updates : [];
-    if (data.emergency_contact) {
-      emergencyContact = data.emergency_contact;
-      emergencyLoaded = true;
-      syncEmergencyContact();
-    } else if (!emergencyLoaded) {
-      syncEmergencyFromUpdates(updates);
-    }
+    emergencyContact = data.emergency_contact || null;
+    emergencyLoaded = true;
+    syncEmergencyContact();
     renderUpdates();
     processJourneyUpdates(updates);
     const sharingStatus = data.sharing_status || 'not_started';
+    const journeyCard = document.querySelector('.journey-card');
+    journeyCard?.classList.toggle('is-paused', sharingStatus === 'paused');
+    journeyCard?.classList.toggle('is-ended', sharingStatus === 'ended');
     if (lastObservedSharingStatus === null) {
       lastObservedSharingStatus = sharingStatus;
     } else if (activeSession.role === 'viewer' && sharingStatus !== lastObservedSharingStatus) {
