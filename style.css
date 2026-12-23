@@ -201,3 +201,5 @@ footer{letter-spacing:.02em}
 .metric-card small{font-size:8px;letter-spacing:.7px;color:#91a08d;font-weight:800}
 .metric-card b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#354638}
 @media(max-width:600px){.workspace-actions{gap:6px}.workspace-actions .disconnect-btn{padding:9px 10px;font-size:10px}.dashboard-metrics{gap:6px}.metric-card{gap:6px;padding:10px 7px}.metric-icon{width:26px;height:26px;font-size:13px}.metric-card small{font-size:7px}.metric-card b{font-size:9px}.notification-panel{padding:15px}}
+
+.journey-card.is-paused{background:linear-gradient(125deg,#fff7e9,#fffdf8);border-color:#f0dfbd}.journey-card.is-paused .live-dot{background:#c58c42;box-shadow:0 0 0 4px #f8ecd8}.journey-card.is-ended{background:linear-gradient(125deg,#f2f3f0,#fafbf9);border-color:#e3e6e0}.journey-card.is-ended .live-dot{background:#929b91;box-shadow:0 0 0 4px #e8ebe7}
