@@ -245,8 +245,13 @@ async function invokeFunction(action, body = {}) {
   return data;
 }
 function startPolling() {
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(refreshJourney, 5000);
+  if (pollTimer) clearTimeout(pollTimer);
+  const tick = async () => {
+    await refreshJourney();
+    if (activeSession && lastObservedSharingStatus !== 'ended') pollTimer = setTimeout(tick, 5000);
+    else pollTimer = null;
+  };
+  pollTimer = setTimeout(tick, 5000);
 }
 async function refreshJourney() {
   if (!activeSession) return;
@@ -296,7 +301,7 @@ async function refreshJourney() {
       $('metricLocation').textContent = sharingStatus === 'paused' ? 'Paused' : 'Waiting';
       $('metricUpdated').textContent = '—';
     }
-    if (sharingStatus === 'ended' && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (sharingStatus === 'ended' && pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   } catch (error) {
     console.warn('Journey refresh:', error);
     if (String(error.message).includes('Session expired')) {
@@ -308,7 +313,7 @@ async function refreshJourney() {
 function stopLocalSession() {
   if (watchId !== null) navigator.geolocation?.clearWatch(watchId);
   watchId = null;
-  if (pollTimer) clearInterval(pollTimer);
+  if (pollTimer) clearTimeout(pollTimer);
   pollTimer = null;
   sessionStorage.removeItem('ethiyo_session');
   activeSession = null;
