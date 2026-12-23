@@ -113,7 +113,7 @@ function syncEmergencyContact() {
   if (emergencyContact) {
     $('emergencyName').textContent = emergencyContact.name;
     $('emergencyPhone').textContent = emergencyContact.phone;
-    $('emergencyPhone').href = 'tel:' + emergencyContact.phone.replace(/[^+\\d]/g, '');
+    $('emergencyPhone').href = 'tel:' + emergencyContact.phone.replace(/[^+\d]/g, '');
   } else {
     $('emergencyName').textContent = 'Not added yet';
     $('emergencyPhone').textContent = '';
@@ -412,7 +412,7 @@ $('emergencyForm').addEventListener('submit', async event => {
   if (!activeSession || activeSession.role !== 'traveller') return;
   const name = $('emergencyNameInput').value.trim();
   const phone = $('emergencyPhoneInput').value.trim();
-  const digits = phone.replace(/\\D/g, '');
+  const digits = phone.replace(/\D/g, '');
   if (name.length < 2) { $('emergencyStatus').textContent = 'Enter the contact name.'; return; }
   if (digits.length < 7 || digits.length > 15) { $('emergencyStatus').textContent = 'Enter a valid phone number with country code if needed.'; return; }
   const button = $('saveEmergencyBtn');
