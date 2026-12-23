@@ -24,6 +24,7 @@ let notifications = [];
 let notificationsReady = false;
 let hasSeenJourneyLocation = false;
 let lastRenderedLocationKey = '';
+let lastObservedSharingStatus = null;
 
 
 function setStatus(message, error = true) {
@@ -198,6 +199,7 @@ function processJourneyUpdates(items) {
 }
 function showWorkspace(role) {
   $('notificationToggle').hidden = role !== 'viewer';
+  lastObservedSharingStatus = null;
   $('notificationPanel').hidden = true;
   $('homeScreen').hidden = true;
   $('connectScreen').hidden = true;
@@ -244,16 +246,31 @@ async function invokeFunction(action, body = {}) {
 }
 function startPolling() {
   if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(refreshJourney, 8000);
+  pollTimer = setInterval(refreshJourney, 5000);
 }
 async function refreshJourney() {
   if (!activeSession) return;
   try {
     const data = await invokeFunction('snapshot', { session_token: activeSession.token });
     updates = Array.isArray(data.updates) ? data.updates : [];
-    syncEmergencyFromUpdates(updates);
+    if (data.emergency_contact) {
+      emergencyContact = data.emergency_contact;
+      emergencyLoaded = true;
+      syncEmergencyContact();
+    } else if (!emergencyLoaded) {
+      syncEmergencyFromUpdates(updates);
+    }
     renderUpdates();
     processJourneyUpdates(updates);
+    const sharingStatus = data.sharing_status || 'not_started';
+    if (lastObservedSharingStatus === null) {
+      lastObservedSharingStatus = sharingStatus;
+    } else if (activeSession.role === 'viewer' && sharingStatus !== lastObservedSharingStatus) {
+      if (sharingStatus === 'active') addAppNotification('Location sharing started', 'The traveller has started sharing their location.', 'location');
+      if (sharingStatus === 'paused') addAppNotification('Location sharing paused', 'The traveller has paused location sharing.', 'update');
+      if (sharingStatus === 'ended') addAppNotification('Journey ended', 'The traveller has ended this journey.', 'update');
+      lastObservedSharingStatus = sharingStatus;
+    }
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
       const locationKey = String(data.location.recorded_at || '') + '|' + data.location.latitude + '|' + data.location.longitude;
       if (locationKey !== lastRenderedLocationKey) {
@@ -262,18 +279,25 @@ async function refreshJourney() {
         reverseGeocode(data.location.latitude, data.location.longitude);
       }
       const updatedAt = new Date(data.location.recorded_at);
-      $('journeyStatus').textContent = activeSession.role === 'traveller' && watchId !== null ? 'Sharing your location' : 'Location available';
+      const ageSeconds = Math.max(0, (Date.now() - updatedAt.getTime()) / 1000);
+      let statusText = 'Location available';
+      if (sharingStatus === 'paused') statusText = 'Location sharing paused';
+      else if (sharingStatus === 'ended') statusText = 'Journey ended';
+      else if (sharingStatus === 'active' && ageSeconds > 60) statusText = 'Location may be outdated';
+      else if (activeSession.role === 'traveller' && watchId !== null) statusText = 'Sharing your location';
+      $('journeyStatus').textContent = statusText;
       $('lastUpdated').textContent = 'Last location · ' + updatedAt.toLocaleTimeString();
-      $('metricLocation').textContent = 'Received';
+      $('metricLocation').textContent = sharingStatus === 'paused' ? 'Paused' : ageSeconds > 60 ? 'May be outdated' : 'Received';
       $('metricUpdated').textContent = updatedAt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
       if (!hasSeenJourneyLocation && activeSession.role === 'viewer') addAppNotification('Location available', 'The traveller has shared a location with you.', 'location');
       hasSeenJourneyLocation = true;
     } else {
-      $('journeyStatus').textContent = 'Waiting for location';
-      $('lastUpdated').textContent = 'The traveller has not shared a location yet.';
-      $('metricLocation').textContent = 'Waiting';
+      $('journeyStatus').textContent = sharingStatus === 'paused' ? 'Location sharing paused' : sharingStatus === 'ended' ? 'Journey ended' : 'Waiting for location';
+      $('lastUpdated').textContent = sharingStatus === 'paused' ? 'The traveller paused sharing.' : 'The traveller has not shared a location yet.';
+      $('metricLocation').textContent = sharingStatus === 'paused' ? 'Paused' : 'Waiting';
       $('metricUpdated').textContent = '—';
     }
+    if (sharingStatus === 'ended' && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   } catch (error) {
     console.warn('Journey refresh:', error);
     if (String(error.message).includes('Session expired')) {
@@ -395,9 +419,9 @@ $('emergencyForm').addEventListener('submit', async event => {
   button.disabled = true;
   $('emergencyStatus').textContent = 'Sharing contact…';
   try {
-    const message = 'ETHIYO_EMERGENCY|' + encodeURIComponent(name) + '|' + encodeURIComponent(phone);
-    await sendUpdate(message);
+    await invokeFunction('emergency_contact', { session_token: activeSession.token, operation: 'set', name, phone });
     emergencyContact = { name, phone };
+    emergencyLoaded = true;
     syncEmergencyContact();
     $('emergencyStatus').textContent = 'Contact shared with the connected viewer.';
   } catch (error) {
@@ -409,8 +433,9 @@ $('removeEmergencyBtn').addEventListener('click', async () => {
   const button = $('removeEmergencyBtn');
   button.disabled = true;
   try {
-    await sendUpdate('ETHIYO_EMERGENCY|CLEAR');
+    await invokeFunction('emergency_contact', { session_token: activeSession.token, operation: 'clear' });
     emergencyContact = null;
+    emergencyLoaded = true;
     syncEmergencyContact();
     $('emergencyStatus').textContent = 'Emergency contact removed.';
     $('emergencyNameInput').value = '';
@@ -427,7 +452,14 @@ $('locationBtn').addEventListener('click', () => {
     navigator.geolocation.clearWatch(watchId);
     watchId = null;
     $('locationBtn').textContent = 'Start sharing location';
-    $('journeyStatus').textContent = 'Location sharing paused';
+    $('journeyStatus').textContent = 'Pausing sharing…';
+    invokeFunction('pause', { session_token: activeSession.token }).then(() => {
+      $('journeyStatus').textContent = 'Location sharing paused';
+      refreshJourney();
+    }).catch(error => {
+      $('journeyStatus').textContent = 'Pause could not be synced';
+      console.warn('Pause sharing:', error);
+    });
     return;
   }
   $('locationBtn').textContent = 'Stop sharing location';
@@ -469,6 +501,7 @@ $('endBtn').addEventListener('click', async () => {
   notificationsReady = false;
   hasSeenJourneyLocation = false;
   lastRenderedLocationKey = '';
+  lastObservedSharingStatus = null;
   renderNotifications();
   emergencyContact = null;
   emergencyLoaded = false;
