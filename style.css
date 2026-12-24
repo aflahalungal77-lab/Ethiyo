@@ -297,3 +297,8 @@ footer{letter-spacing:.02em}
 .secondary-btn{width:100%;min-height:44px;margin-top:10px;border:1px solid #d8e5d1;border-radius:13px;background:#f1f7ed;color:#355c31;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
 .secondary-btn:disabled{opacity:.6;cursor:wait}
 @media(max-width:480px){.history-item{flex-direction:column;gap:3px}.history-item time{text-align:left}.route-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.local-history-section{padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.local-history-section h2{margin:5px 0 0;font-size:22px;color:var(--ink)}
+.local-history-section .history-item{flex-wrap:wrap}
+.local-history-section .history-item span{width:100%;font-size:10px;color:var(--muted)}
