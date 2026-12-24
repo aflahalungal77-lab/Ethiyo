@@ -25,6 +25,14 @@ let notificationsReady = false;
 let hasSeenJourneyLocation = false;
 let lastRenderedLocationKey = '';
 let lastObservedSharingStatus = null;
+let routePolyline = null;
+let routeStartMarker = null;
+let routePoints = [];
+let routeCursor = 0;
+let routeCatchup = false;
+let mapHasFitRoute = false;
+let followMap = true;
+let latestMapPoint = null;
 
 
 function setStatus(message, error = true) {
@@ -83,13 +91,78 @@ async function initMap() {
   }
   return map;
 }
-async function updateMap(lat, lng) {
+async function updateMap(lat, lng, points = routePoints) {
   await initMap();
   if (!map) return;
-  const point = [lat, lng];
-  if (!marker) marker = L.marker(point).addTo(map);
-  else marker.setLatLng(point);
-  map.setView(point, 15);
+  const validPoints = (Array.isArray(points) ? points : []).filter(p =>
+    Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude))
+  );
+  const line = validPoints.map(p => [Number(p.latitude), Number(p.longitude)]);
+  if (line.length) {
+    if (!routePolyline) {
+      routePolyline = L.polyline(line, { color: '#477b3d', weight: 5, opacity: .88, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+    } else routePolyline.setLatLngs(line);
+    const start = line[0];
+    if (!routeStartMarker) {
+      routeStartMarker = L.circleMarker(start, { radius: 7, color: '#fff', weight: 3, fillColor: '#477b3d', fillOpacity: 1 }).addTo(map).bindTooltip('Journey start');
+    } else routeStartMarker.setLatLng(start);
+  }
+  const current = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? [Number(lat), Number(lng)] : line[line.length - 1];
+  if (!current) return;
+  latestMapPoint = current;
+  if (!marker) marker = L.marker(current).addTo(map).bindTooltip('Current location');
+  else marker.setLatLng(current);
+  if (!mapHasFitRoute && line.length > 1) {
+    map.fitBounds(L.latLngBounds(line), { padding: [28, 28], maxZoom: 16 });
+    mapHasFitRoute = true;
+  } else if (followMap) {
+    map.setView(current, Math.max(map.getZoom(), 15), { animate: true });
+  } else if (!mapHasFitRoute) {
+    map.setView(current, 15);
+  }
+}
+function distanceKm(points) {
+  if (!Array.isArray(points) || points.length < 2) return 0;
+  const rad = value => value * Math.PI / 180;
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const lat1 = Number(a.latitude), lon1 = Number(a.longitude);
+    const lat2 = Number(b.latitude), lon2 = Number(b.longitude);
+    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) continue;
+    const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+    total += 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+  return total;
+}
+function renderRouteSummary(startedAt) {
+  const km = distanceKm(routePoints);
+  $('routeDistance').textContent = km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+  $('routePointCount').textContent = routePoints.length.toLocaleString();
+  if (startedAt) {
+    const elapsed = Math.max(0, Date.now() - new Date(startedAt).getTime());
+    const minutes = Math.floor(elapsed / 60000);
+    $('routeDuration').textContent = minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
+  } else $('routeDuration').textContent = '—';
+  $('routeStatus').textContent = routePoints.length > 1 ? 'Route updated live' : routePoints.length === 1 ? 'Route started' : 'Waiting for route points';
+}
+function resetRouteState() {
+  routePoints = [];
+  routeCursor = 0;
+  routeCatchup = false;
+  mapHasFitRoute = false;
+  latestMapPoint = null;
+  if (map) {
+    [routePolyline, routeStartMarker, marker].forEach(layer => { if (layer) map.removeLayer(layer); });
+  }
+  routePolyline = null;
+  routeStartMarker = null;
+  marker = null;
+  $('routeDistance').textContent = '—';
+  $('routeDuration').textContent = '—';
+  $('routePointCount').textContent = '0';
+  $('routeStatus').textContent = 'Waiting for route points';
 }
 function parseEmergencyUpdate(item) {
   const message = String(item?.message || '');
@@ -213,6 +286,7 @@ function showWorkspace(role) {
   $('metricLocation').textContent = 'Waiting';
   $('metricUpdated').textContent = '—';
   $('metricUpdates').textContent = '0 updates';
+  resetRouteState();
   initMap().then(() => setTimeout(() => map && map.invalidateSize(), 120)).catch(error => {
     $('journeyStatus').textContent = error.message;
   });
@@ -248,7 +322,7 @@ function startPolling() {
   if (pollTimer) clearTimeout(pollTimer);
   const tick = async () => {
     await refreshJourney();
-    if (activeSession && lastObservedSharingStatus !== 'ended') pollTimer = setTimeout(tick, 5000);
+    if (activeSession && lastObservedSharingStatus !== 'ended') pollTimer = setTimeout(tick, routeCatchup ? 350 : 5000);
     else pollTimer = null;
   };
   pollTimer = setTimeout(tick, 5000);
@@ -256,13 +330,22 @@ function startPolling() {
 async function refreshJourney() {
   if (!activeSession) return;
   try {
-    const data = await invokeFunction('snapshot', { session_token: activeSession.token });
+    const data = await invokeFunction('snapshot', { session_token: activeSession.token, route_after_id: routeCursor });
     updates = Array.isArray(data.updates) ? data.updates : [];
     emergencyContact = data.emergency_contact || null;
     emergencyLoaded = true;
     syncEmergencyContact();
     renderUpdates();
     processJourneyUpdates(updates);
+    const routeBatch = Array.isArray(data.route_points) ? data.route_points : [];
+    routeCatchup = routeBatch.length >= 1000;
+    for (const point of routeBatch) {
+      const id = Number(point.id);
+      if (!Number.isFinite(id) || id <= routeCursor) continue;
+      routePoints.push(point);
+      routeCursor = Math.max(routeCursor, id);
+    }
+    renderRouteSummary(data.journey_created_at);
     const sharingStatus = data.sharing_status || 'not_started';
     const journeyCard = document.querySelector('.journey-card');
     journeyCard?.classList.toggle('is-paused', sharingStatus === 'paused');
@@ -277,10 +360,13 @@ async function refreshJourney() {
     }
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
       const locationKey = String(data.location.recorded_at || '') + '|' + data.location.latitude + '|' + data.location.longitude;
-      if (locationKey !== lastRenderedLocationKey) {
+      const locationChanged = locationKey !== lastRenderedLocationKey;
+      if (locationChanged) {
         lastRenderedLocationKey = locationKey;
-        updateMap(data.location.latitude, data.location.longitude).catch(error => console.warn('Map:', error));
         reverseGeocode(data.location.latitude, data.location.longitude);
+      }
+      if (locationChanged || routeBatch.length) {
+        updateMap(data.location.latitude, data.location.longitude, routePoints).catch(error => console.warn('Map:', error));
       }
       const updatedAt = new Date(data.location.recorded_at);
       const ageSeconds = Math.max(0, (Date.now() - updatedAt.getTime()) / 1000);
@@ -300,6 +386,10 @@ async function refreshJourney() {
       $('lastUpdated').textContent = sharingStatus === 'paused' ? 'The traveller paused sharing.' : 'The traveller has not shared a location yet.';
       $('metricLocation').textContent = sharingStatus === 'paused' ? 'Paused' : 'Waiting';
       $('metricUpdated').textContent = '—';
+      if (routeBatch.length && routePoints.length) {
+        const last = routePoints[routePoints.length - 1];
+        updateMap(last.latitude, last.longitude, routePoints).catch(error => console.warn('Map:', error));
+      }
     }
     if (sharingStatus === 'ended' && pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   } catch (error) {
@@ -324,6 +414,14 @@ async function sendUpdate(message) {
   await refreshJourney();
 }
 
+$('recenterMapBtn').addEventListener('click', () => {
+  if (latestMapPoint && map) map.setView(latestMapPoint, Math.max(map.getZoom(), 15), { animate: true });
+});
+$('followMapBtn').addEventListener('click', () => {
+  followMap = !followMap;
+  $('followMapBtn').textContent = followMap ? 'Following: On' : 'Following: Off';
+  if (followMap && latestMapPoint && map) map.setView(latestMapPoint, Math.max(map.getZoom(), 15), { animate: true });
+});
 $('notificationToggle').addEventListener('click', () => {
   const panel = $('notificationPanel');
   const opening = panel.hidden;
