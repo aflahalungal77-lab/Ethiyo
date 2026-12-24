@@ -122,6 +122,11 @@ async function updateMap(lat, lng, points = routePoints) {
       routeStartMarker = L.circleMarker(start, { radius: 7, color: '#fff', weight: 3, fillColor: '#477b3d', fillOpacity: 1 }).addTo(map).bindTooltip('Journey start');
     } else routeStartMarker.setLatLng(start);
   }
+  if (destination && Number.isFinite(Number(destination.latitude)) && Number.isFinite(Number(destination.longitude))) {
+    const destinationPoint = [Number(destination.latitude), Number(destination.longitude)];
+    if (!destinationMarker) destinationMarker = L.marker(destinationPoint).addTo(map).bindTooltip('Destination');
+    else destinationMarker.setLatLng(destinationPoint);
+  } else if (destinationMarker) { map.removeLayer(destinationMarker); destinationMarker = null; }
   const current = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? [Number(lat), Number(lng)] : line[line.length - 1];
   if (!current) return;
   latestMapPoint = current;
@@ -350,6 +355,8 @@ function processJourneyUpdates(items) {
 }
 function showWorkspace(role) {
   $('notificationToggle').hidden = role !== 'viewer';
+  $('enableNotificationsBtn').hidden = role !== 'viewer';
+  $('destinationTools').hidden = role !== 'traveller';
   lastObservedSharingStatus = null;
   $('notificationPanel').hidden = true;
   $('homeScreen').hidden = true;
