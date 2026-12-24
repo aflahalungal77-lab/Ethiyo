@@ -140,8 +140,9 @@ function renderRouteSummary(startedAt) {
   const km = distanceKm(routePoints);
   $('routeDistance').textContent = km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
   $('routePointCount').textContent = routePoints.length.toLocaleString();
-  if (startedAt) {
-    const elapsed = Math.max(0, Date.now() - new Date(startedAt).getTime());
+  const journeyStart = routePoints[0]?.recorded_at || startedAt;
+  if (journeyStart) {
+    const elapsed = Math.max(0, Date.now() - new Date(journeyStart).getTime());
     const minutes = Math.floor(elapsed / 60000);
     $('routeDuration').textContent = minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
   } else $('routeDuration').textContent = '—';
