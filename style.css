@@ -282,3 +282,18 @@ footer{letter-spacing:.02em}
   .dashboard-metrics{grid-template-columns:1fr}
   .metric-card{padding:11px 13px}
 }
+
+/* Destination, ETA, safety check-in and journey history */
+.route-overview{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.destination-tools{margin:14px 0;padding:15px;border:1px solid var(--line);border-radius:15px;background:#fbfdf9}
+.destination-tools label{display:block;margin-bottom:6px;font-size:11px;font-weight:700;color:var(--ink)}
+.destination-tools input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font:inherit}
+.destination-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.notification-permission{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 14px}
+.notification-permission .field-help{margin:0}
+.history-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:11px 2px;border-top:1px solid #edf1ea}
+.history-item b{font-size:11px;color:var(--ink)}
+.history-item time{flex:none;font-size:9px;color:var(--muted);text-align:right}
+.secondary-btn{width:100%;min-height:44px;margin-top:10px;border:1px solid #d8e5d1;border-radius:13px;background:#f1f7ed;color:#355c31;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+.secondary-btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:480px){.history-item{flex-direction:column;gap:3px}.history-item time{text-align:left}.route-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
