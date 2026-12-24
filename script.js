@@ -33,6 +33,11 @@ let routeCatchup = false;
 let mapHasFitRoute = false;
 let followMap = true;
 let latestMapPoint = null;
+let destinationPickMode = false;
+let destinationMarker = null;
+let destination = null;
+let selectedDestinationPoint = null;
+let safetyCheckins = [];
 
 
 function setStatus(message, error = true) {
@@ -88,6 +93,16 @@ async function initMap() {
       opacity: 0.95,
       attribution: 'Labels &copy; Esri'
     }).addTo(map);
+    map.on('click', event => {
+      if (!destinationPickMode || activeSession?.role !== 'traveller') return;
+      destinationPickMode = false;
+      selectedDestinationPoint = { latitude: event.latlng.lat, longitude: event.latlng.lng };
+      if (destinationMarker) map.removeLayer(destinationMarker);
+      destinationMarker = L.marker([event.latlng.lat, event.latlng.lng]).addTo(map).bindTooltip('Selected destination').openTooltip();
+      $('destinationStatus').textContent = 'Destination selected. Add a label and save.';
+      $('destinationLabel').focus();
+      $('chooseDestinationBtn').textContent = 'Choose on map';
+    });
   }
   return map;
 }
@@ -136,6 +151,58 @@ function distanceKm(points) {
   }
   return total;
 }
+function haversineKm(a, b) {
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(Number(b.latitude) - Number(a.latitude));
+  const dLng = rad(Number(b.longitude) - Number(a.longitude));
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(Number(a.latitude))) * Math.cos(rad(Number(b.latitude))) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+function renderEta() {
+  if (!destination || !routePoints.length) {
+    $('remainingDistance').textContent = destination ? 'Waiting for GPS' : 'Set destination';
+    $('routeEta').textContent = '—';
+    return;
+  }
+  const last = routePoints[routePoints.length - 1];
+  const remaining = haversineKm(last, destination);
+  $('remainingDistance').textContent = remaining < 1 ? Math.round(remaining * 1000) + ' m' : remaining.toFixed(1) + ' km';
+  const recent = routePoints.slice(-6);
+  let speedSum = 0, speedCount = 0;
+  for (let i = 1; i < recent.length; i++) {
+    const hours = (new Date(recent[i].recorded_at) - new Date(recent[i - 1].recorded_at)) / 3600000;
+    const km = haversineKm(recent[i - 1], recent[i]);
+    if (hours > 0 && hours <= 0.1 && km / hours >= 2 && km / hours <= 130) { speedSum += km / hours; speedCount++; }
+  }
+  const speed = speedCount ? speedSum / speedCount : 0;
+  $('routeEta').textContent = speed > 0 ? '~' + Math.max(1, Math.round(remaining / speed * 60)) + ' min' : 'Waiting for movement';
+}
+function renderDestination(data) {
+  destination = data || null;
+  if (destination) {
+    $('destinationLabel').value = destination.label || 'Destination';
+    $('destinationStatus').textContent = destination.arrived_at ? 'Arrived · ' + new Date(destination.arrived_at).toLocaleString() : 'Destination saved. Arrival is detected within about 150 m.';
+  } else {
+    $('destinationStatus').textContent = 'Choose a point on the map to set a destination.';
+  }
+  if (map) updateMap(latestMapPoint?.[0], latestMapPoint?.[1], routePoints).catch(console.warn);
+  renderEta();
+}
+function renderJourneyHistory(startedAt, arrivedAt) {
+  const events = [];
+  if (startedAt) events.push({ at: startedAt, title: 'Journey created' });
+  safetyCheckins.forEach(item => events.push({ at: item.created_at, title: 'Safety check-in · I’m safe' }));
+  updates.filter(item => !String(item.message || '').startsWith('ETHIYO_EMERGENCY|')).forEach(item => events.push({ at: item.created_at, title: item.message }));
+  if (arrivedAt) events.push({ at: arrivedAt, title: 'Arrived at destination' });
+  events.sort((a,b) => new Date(b.at) - new Date(a.at));
+  $('journeyHistoryList').innerHTML = events.length ? events.slice(0,30).map(item => '<article class="history-item"><b>' + escapeHTML(item.title) + '</b><time>' + new Date(item.at).toLocaleString() + '</time></article>').join('') : '<p class="empty-state">Journey events will appear here.</p>';
+}
+function notifyBrowser(title, body) {
+  if (!window.Notification || Notification.permission !== 'granted') return;
+  const options = { body, icon: './ethiyo.png', badge: './ethiyo.png', tag: 'ethiyo-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-') };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(reg => reg.showNotification(title, options)).catch(() => {});
+  else { try { new Notification(title, options); } catch {} }
+}
 function renderRouteSummary(startedAt) {
   const km = distanceKm(routePoints);
   $('routeDistance').textContent = km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
@@ -146,10 +213,14 @@ function renderRouteSummary(startedAt) {
     const minutes = Math.floor(elapsed / 60000);
     $('routeDuration').textContent = minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
   } else $('routeDuration').textContent = '—';
-  $('routeStatus').textContent = routePoints.length > 1 ? 'Route updated live' : routePoints.length === 1 ? 'Route started' : 'Waiting for route points';
+  $('routeStatus').textContent = routePoints.length > 1 ? 'Live GPS trace · approximate, based on shared samples' : routePoints.length === 1 ? 'Route started' : 'Waiting for route points';
+  renderEta();
 }
 function resetRouteState() {
   routePoints = [];
+  destination = null;
+  selectedDestinationPoint = null;
+  safetyCheckins = [];
   routeCursor = 0;
   routeCatchup = false;
   mapHasFitRoute = false;
@@ -160,6 +231,8 @@ function resetRouteState() {
   routePolyline = null;
   routeStartMarker = null;
   marker = null;
+  if (destinationMarker && map) map.removeLayer(destinationMarker);
+  destinationMarker = null;
   $('routeDistance').textContent = '—';
   $('routeDuration').textContent = '—';
   $('routePointCount').textContent = '0';
@@ -264,7 +337,11 @@ function processJourneyUpdates(items) {
   } else if (activeSession?.role === 'viewer') {
     incoming.sort((a,b) => new Date(a.created_at) - new Date(b.created_at)).forEach(item => {
       knownUpdateKeys.add(notificationKey(item));
-      addAppNotification('Journey update', item.message, 'update');
+      const arrival = /^Arrived at /.test(item.message);
+      const safe = /I'm safe|I’m safe/.test(item.message);
+      const title = arrival ? 'Arrival confirmed' : safe ? 'Safety check-in' : 'Journey update';
+      addAppNotification(title, item.message, arrival ? 'arrival' : safe ? 'safety' : 'update');
+      notifyBrowser(title, item.message);
     });
   } else {
     incoming.forEach(item => knownUpdateKeys.add(notificationKey(item)));
@@ -335,6 +412,8 @@ async function refreshJourney() {
     updates = Array.isArray(data.updates) ? data.updates : [];
     emergencyContact = data.emergency_contact || null;
     emergencyLoaded = true;
+    safetyCheckins = Array.isArray(data.safety_checkins) ? data.safety_checkins : [];
+    if (data.destination !== undefined) renderDestination(data.destination);
     syncEmergencyContact();
     renderUpdates();
     processJourneyUpdates(updates);
@@ -347,6 +426,7 @@ async function refreshJourney() {
       routeCursor = Math.max(routeCursor, id);
     }
     renderRouteSummary(data.journey_created_at);
+    renderJourneyHistory(data.journey_created_at, data.destination?.arrived_at);
     const sharingStatus = data.sharing_status || 'not_started';
     const journeyCard = document.querySelector('.journey-card');
     journeyCard?.classList.toggle('is-paused', sharingStatus === 'paused');
@@ -354,9 +434,9 @@ async function refreshJourney() {
     if (lastObservedSharingStatus === null) {
       lastObservedSharingStatus = sharingStatus;
     } else if (activeSession.role === 'viewer' && sharingStatus !== lastObservedSharingStatus) {
-      if (sharingStatus === 'active') addAppNotification('Location sharing started', 'The traveller has started sharing their location.', 'location');
+      if (sharingStatus === 'active') { addAppNotification('Location sharing started', 'The traveller has started sharing their location.', 'location'); notifyBrowser('Location sharing started', 'The traveller has started sharing their location.'); }
       if (sharingStatus === 'paused') addAppNotification('Location sharing paused', 'The traveller has paused location sharing.', 'update');
-      if (sharingStatus === 'ended') addAppNotification('Journey ended', 'The traveller has ended this journey.', 'update');
+      if (sharingStatus === 'ended') { addAppNotification('Journey ended', 'The traveller has ended this journey.', 'update'); notifyBrowser('Journey ended', 'The traveller has ended this journey.'); }
       lastObservedSharingStatus = sharingStatus;
     }
     if (data.location && Number.isFinite(data.location.latitude) && Number.isFinite(data.location.longitude)) {
@@ -415,6 +495,39 @@ async function sendUpdate(message) {
   await refreshJourney();
 }
 
+$('chooseDestinationBtn').addEventListener('click', () => {
+  if (activeSession?.role !== 'traveller') return;
+  destinationPickMode = !destinationPickMode;
+  $('chooseDestinationBtn').textContent = destinationPickMode ? 'Tap map to choose…' : 'Choose on map';
+  $('destinationStatus').textContent = destinationPickMode ? 'Tap the map where you plan to arrive.' : 'Destination selection cancelled.';
+});
+$('saveDestinationBtn').addEventListener('click', async () => {
+  if (!activeSession || activeSession.role !== 'traveller' || !selectedDestinationPoint) { $('destinationStatus').textContent = 'Choose a point on the map first.'; return; }
+  const button = $('saveDestinationBtn'); button.disabled = true;
+  try {
+    await invokeFunction('destination', { session_token: activeSession.token, ...selectedDestinationPoint, label: $('destinationLabel').value.trim() || 'Destination' });
+    $('destinationStatus').textContent = 'Saving destination…';
+    await refreshJourney();
+  } catch (error) { $('destinationStatus').textContent = error.message || 'Destination could not be saved.'; }
+  finally { button.disabled = false; }
+});
+$('clearDestinationBtn').addEventListener('click', async () => {
+  if (!activeSession || activeSession.role !== 'traveller') return;
+  try { await invokeFunction('destination', { session_token: activeSession.token, operation: 'clear' }); selectedDestinationPoint = null; await refreshJourney(); }
+  catch (error) { $('destinationStatus').textContent = error.message || 'Could not clear destination.'; }
+});
+$('enableNotificationsBtn').addEventListener('click', async () => {
+  if (!window.Notification) { $('notificationPermissionStatus').textContent = 'Browser notifications are not supported here.'; return; }
+  const permission = await Notification.requestPermission();
+  $('notificationPermissionStatus').textContent = permission === 'granted' ? 'Browser notifications enabled on this device.' : 'Notifications are not enabled. In-app updates still work.';
+});
+$('checkinBtn').addEventListener('click', async () => {
+  if (!activeSession || activeSession.role !== 'traveller') return;
+  const button = $('checkinBtn'); button.disabled = true; $('checkinStatus').textContent = 'Sending check-in…';
+  try { await invokeFunction('checkin', { session_token: activeSession.token }); $('checkinStatus').textContent = 'You checked in as safe · ' + new Date().toLocaleTimeString(); await refreshJourney(); }
+  catch (error) { $('checkinStatus').textContent = error.message || 'Check-in could not be sent.'; }
+  finally { button.disabled = false; }
+});
 $('recenterMapBtn').addEventListener('click', () => {
   if (latestMapPoint && map) map.setView(latestMapPoint, Math.max(map.getZoom(), 15), { animate: true });
 });
@@ -570,6 +683,12 @@ $('locationBtn').addEventListener('click', () => {
   watchId = navigator.geolocation.watchPosition(async position => {
     const { latitude, longitude, accuracy } = position.coords;
     const now = Date.now();
+    if (!Number.isFinite(accuracy) || accuracy > 100) { $('journeyStatus').textContent = 'Waiting for a more accurate GPS fix…'; return; }
+    const previous = routePoints[routePoints.length - 1];
+    if (previous) {
+      const hours = (position.timestamp - new Date(previous.recorded_at).getTime()) / 3600000;
+      if (hours > 0 && hours < 0.1 && haversineKm(previous, { latitude, longitude }) / hours > 160) { $('journeyStatus').textContent = 'Ignoring an inaccurate GPS jump…'; return; }
+    }
     if (now - lastLocationSentAt < 12000) return;
     lastLocationSentAt = now;
     updateMap(latitude, longitude).catch(error => console.warn('Map:', error));
@@ -580,6 +699,7 @@ $('locationBtn').addEventListener('click', () => {
       await invokeFunction('location', { session_token: activeSession.token, latitude, longitude, accuracy_m: accuracy });
     } catch (error) {
       console.warn('Location upload failed:', error);
+      lastLocationSentAt = 0;
       $('journeyStatus').textContent = 'Location captured — upload pending';
     }
   }, error => {
