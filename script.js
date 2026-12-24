@@ -202,6 +202,27 @@ function renderJourneyHistory(startedAt, arrivedAt) {
   events.sort((a,b) => new Date(b.at) - new Date(a.at));
   $('journeyHistoryList').innerHTML = events.length ? events.slice(0,30).map(item => '<article class="history-item"><b>' + escapeHTML(item.title) + '</b><time>' + new Date(item.at).toLocaleString() + '</time></article>').join('') : '<p class="empty-state">Journey events will appear here.</p>';
 }
+$('clearLocalHistoryBtn')?.addEventListener('click', () => { localStorage.removeItem('ethiyo_history'); renderLocalHistory(); });
+function localHistoryItems() {
+  try { const value = JSON.parse(localStorage.getItem('ethiyo_history') || '[]'); return Array.isArray(value) ? value : []; } catch { return []; }
+}
+function renderLocalHistory() {
+  const items = localHistoryItems();
+  const target = $('localHistoryList');
+  if (!target) return;
+  target.innerHTML = items.length ? items.map(item => '<article class="history-item"><b>' + escapeHTML(item.destination ? 'Journey to ' + item.destination : 'Journey') + '</b><time>' + new Date(item.endedAt).toLocaleString() + '</time><span>' + escapeHTML(item.distance) + ' · ' + escapeHTML(item.duration) + ' · ' + Number(item.checkins || 0) + ' check-ins' + (item.arrived ? ' · Arrived' : '') + '</span></article>').join('') : '<p class="empty-state">Completed journeys on this device will appear here.</p>';
+}
+function saveLocalHistory() {
+  if (!activeSession || !routePoints.length) return;
+  const started = routePoints[0]?.recorded_at || new Date().toISOString();
+  const elapsed = Math.max(0, Date.now() - new Date(started).getTime());
+  const minutes = Math.floor(elapsed / 60000);
+  const km = distanceKm(routePoints);
+  const item = { journeyId: activeSession.journeyId, endedAt: new Date().toISOString(), destination: destination?.label || '', distance: km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km', duration: minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm', checkins: safetyCheckins.length, arrived: Boolean(destination?.arrived_at) };
+  const items = localHistoryItems().filter(old => old.journeyId !== item.journeyId);
+  items.unshift(item);
+  try { localStorage.setItem('ethiyo_history', JSON.stringify(items.slice(0, 10))); } catch (error) { console.warn('Local journey history could not be saved:', error); }
+}
 function notifyBrowser(title, body) {
   if (!window.Notification || Notification.permission !== 'granted') return;
   const options = { body, icon: './ethiyo.png', badge: './ethiyo.png', tag: 'ethiyo-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-') };
@@ -720,6 +741,7 @@ $('locationBtn').addEventListener('click', () => {
 
 $('endBtn').addEventListener('click', async () => {
   const current = activeSession;
+  saveLocalHistory();
   stopLocalSession();
   if (current) {
     try { await invokeFunction('disconnect', { session_token: current.token }); }
@@ -744,6 +766,7 @@ $('endBtn').addEventListener('click', async () => {
   $('pinInput').value = '';
   $('journeyStatus').textContent = 'Disconnected';
   renderUpdates();
+  renderLocalHistory();
 });
 
 let installPrompt = null;
@@ -763,6 +786,7 @@ $('installBtn').addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { installPrompt = null; $('installBtn').hidden = true; });
 
 window.addEventListener('load', () => {
+  renderLocalHistory();
   try {
     const saved = JSON.parse(sessionStorage.getItem('ethiyo_session') || 'null');
     if (saved?.token && saved?.journeyId && ['traveller', 'viewer'].includes(saved.role)) {
