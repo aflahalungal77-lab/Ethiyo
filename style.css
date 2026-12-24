@@ -221,3 +221,64 @@ footer{letter-spacing:.02em}
 .route-overview strong{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .map-caption{line-height:1.5}
 @media(max-width:480px){.route-legend{gap:9px;font-size:9px}.route-overview{gap:6px}.route-overview article{padding:10px 8px}.route-overview strong{font-size:12px}.map-control-btn{padding:8px 10px}}
+
+
+/* 2026 workspace UX pass: clearer hierarchy, calmer spacing, stronger desktop layout */
+@media(min-width:900px){
+  .app-shell{width:min(100% - 56px,1080px)}
+  .workspace{max-width:100%;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:18px}
+  .workspace-head,.notification-panel,.journey-card,.dashboard-metrics,.map-section,.updates-panel,.workspace>.privacy-note{grid-column:1/-1}
+  .workspace-head{padding:18px 4px 8px}
+  .workspace-head h2{font-size:27px;letter-spacing:-.9px}
+  .dashboard-subtitle{font-size:13px}
+  .journey-card{padding:21px 24px}
+  .dashboard-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .metric-card{padding:16px 18px;border-radius:18px}
+  .metric-card b{font-size:12px}
+  .metric-card small{font-size:9px}
+  .dashboard-section{padding:24px}
+  #map{height:430px;margin-top:18px;border-radius:19px}
+  .emergency-panel,.update-panel{height:100%;margin:0;padding:23px}
+  .updates-panel{padding:23px}
+}
+.workspace-head h2{line-height:1.18}
+.workspace-actions{flex-shrink:0}
+.disconnect-btn{white-space:nowrap}
+.journey-status{font-size:14px}
+.journey-card>p{font-size:12px}
+.dash-section-head h3,.update-panel h3,.updates-panel h3{font-size:17px;letter-spacing:-.25px}
+.route-overview article{background:linear-gradient(180deg,#fff,#fafcf8);padding:14px}
+.route-overview strong{font-size:15px}
+.location-address{align-items:center;padding:15px 16px}
+.location-address>div{min-width:0}
+.location-address strong{font-size:13px}
+.map-control-btn{min-height:38px;padding-inline:14px}
+.notification-toggle{transition:transform .18s,border-color .18s,background .18s}
+.notification-toggle:hover{transform:translateY(-1px);background:#f7faf4;border-color:#d4e2cc}
+.emergency-form input,.update-panel input{min-height:48px}
+.quick-updates button{min-height:36px;padding-inline:14px}
+.empty-state{padding:8px 0}
+@media(max-width:899px){
+  .app-shell{width:min(100% - 30px,760px)}
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .workspace-head,.notification-panel,.journey-card,.dashboard-metrics,.map-section,.emergency-panel,.update-panel,.updates-panel,.workspace>.privacy-note{grid-column:1}
+}
+@media(max-width:600px){
+  .workspace{gap:12px}
+  .workspace-head{align-items:flex-start;padding:8px 1px 4px}
+  .workspace-head h2{font-size:21px}
+  .dashboard-subtitle{max-width:230px}
+  .journey-card{padding:16px}
+  .dashboard-section{padding:15px}
+  #map{height:clamp(245px,68vw,330px)}
+  .route-overview article{padding:10px 8px}
+  .location-address{align-items:flex-start;padding:12px}
+  .location-address .address-status{font-size:9px}
+  .emergency-panel,.update-panel,.updates-panel{margin:0}
+}
+@media(max-width:370px){
+  .workspace-actions .disconnect-btn{padding:8px;font-size:9px}
+  .notification-toggle{width:37px;height:37px}
+  .dashboard-metrics{grid-template-columns:1fr}
+  .metric-card{padding:11px 13px}
+}
