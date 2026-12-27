@@ -57,6 +57,7 @@ function syncRoleFields() {
   $('pairBtn').innerHTML = traveller ? 'Create journey <span>→</span>' : 'Join journey <span>→</span>';
 }
 let mapLibrePromise = null;
+let mapReadyPromise = null;
 function ensureMapLibre() {
   if (window.maplibregl) return Promise.resolve();
   if (mapLibrePromise) return mapLibrePromise;
@@ -80,7 +81,7 @@ function makeMapMarker(className, label) {
   return el;
 }
 async function initMap() {
-  if (map && map.loaded()) return map;
+  if (mapReadyPromise) { await mapReadyPromise; return map; }
   await ensureMapLibre();
   if (!map) {
     map = new maplibregl.Map({
@@ -98,12 +99,12 @@ async function initMap() {
       $('destinationStatus').textContent = 'Destination selected. Add a label and save.';
       $('destinationLabel').focus(); $('chooseDestinationBtn').textContent = 'Choose on map';
     });
-    await new Promise((resolve, reject) => {
-      if (map.loaded()) return resolve();
+    mapReadyPromise = new Promise((resolve, reject) => {
       map.once('load', resolve);
       map.once('error', event => reject(event.error || new Error('Map style could not load.')));
     });
   }
+  await mapReadyPromise;
   return map;
 }
 async function updateMap(lat, lng, points = routePoints) {
