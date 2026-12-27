@@ -56,52 +56,52 @@ function syncRoleFields() {
     : 'Enter the 6-digit PIN shared by the traveller.';
   $('pairBtn').innerHTML = traveller ? 'Create journey <span>→</span>' : 'Join journey <span>→</span>';
 }
-let leafletPromise = null;
-function ensureLeaflet() {
-  if (window.L) return Promise.resolve();
-  if (leafletPromise) return leafletPromise;
-  leafletPromise = new Promise((resolve, reject) => {
-    if (!document.querySelector('link[data-leaflet-css]')) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      css.dataset.leafletCss = 'true';
-      document.head.appendChild(css);
+let mapLibrePromise = null;
+function ensureMapLibre() {
+  if (window.maplibregl) return Promise.resolve();
+  if (mapLibrePromise) return mapLibrePromise;
+  mapLibrePromise = new Promise((resolve, reject) => {
+    if (!document.querySelector('link[data-maplibre-css]')) {
+      const css = document.createElement('link'); css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css';
+      css.dataset.maplibreCss = 'true'; document.head.appendChild(css);
     }
     const script = document.createElement('script');
-    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.src = 'https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js';
     script.onload = resolve;
-    script.onerror = () => { leafletPromise = null; reject(new Error('Map library could not load. Check your connection.')); };
+    script.onerror = () => { mapLibrePromise = null; reject(new Error('Map library could not load. Check your connection.')); };
     document.head.appendChild(script);
   });
-  return leafletPromise;
+  return mapLibrePromise;
+}
+function makeMapMarker(className, label) {
+  const el = document.createElement('div'); el.className = className;
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', label); el.title = label;
+  return el;
 }
 async function initMap() {
-  if (map) return map;
-  await ensureLeaflet();
+  if (map && map.loaded()) return map;
+  await ensureMapLibre();
   if (!map) {
-    map = L.map('map').setView([10.8505, 76.2711], 7);
-    // Satellite imagery base layer.
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
-    }).addTo(map);
-
-    // Transparent place-name and boundary overlay for a satellite-hybrid map.
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
-      opacity: 0.95,
-      attribution: 'Labels &copy; Esri'
-    }).addTo(map);
+    map = new maplibregl.Map({
+      container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+      center: [76.2711, 10.8505], zoom: 7, attributionControl: true
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
     map.on('click', event => {
       if (!destinationPickMode || activeSession?.role !== 'traveller') return;
       destinationPickMode = false;
-      selectedDestinationPoint = { latitude: event.latlng.lat, longitude: event.latlng.lng };
-      if (destinationMarker) map.removeLayer(destinationMarker);
-      destinationMarker = L.marker([event.latlng.lat, event.latlng.lng]).addTo(map).bindTooltip('Selected destination').openTooltip();
+      const { lng, lat } = event.lngLat;
+      selectedDestinationPoint = { latitude: lat, longitude: lng };
+      if (destinationMarker) destinationMarker.remove();
+      destinationMarker = new maplibregl.Marker({ element: makeMapMarker('ethiyo-map-pin ethiyo-map-pin-destination', 'Selected destination'), anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map);
       $('destinationStatus').textContent = 'Destination selected. Add a label and save.';
-      $('destinationLabel').focus();
-      $('chooseDestinationBtn').textContent = 'Choose on map';
+      $('destinationLabel').focus(); $('chooseDestinationBtn').textContent = 'Choose on map';
+    });
+    await new Promise((resolve, reject) => {
+      if (map.loaded()) return resolve();
+      map.once('load', resolve);
+      map.once('error', event => reject(event.error || new Error('Map style could not load.')));
     });
   }
   return map;
@@ -112,34 +112,44 @@ async function updateMap(lat, lng, points = routePoints) {
   const validPoints = (Array.isArray(points) ? points : []).filter(p =>
     Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude))
   );
-  const line = validPoints.map(p => [Number(p.latitude), Number(p.longitude)]);
-  if (line.length) {
-    if (!routePolyline) {
-      routePolyline = L.polyline(line, { color: '#477b3d', weight: 5, opacity: .88, lineCap: 'round', lineJoin: 'round' }).addTo(map);
-    } else routePolyline.setLatLngs(line);
-    const start = line[0];
-    if (!routeStartMarker) {
-      routeStartMarker = L.circleMarker(start, { radius: 7, color: '#fff', weight: 3, fillColor: '#477b3d', fillOpacity: 1 }).addTo(map).bindTooltip('Journey start');
-    } else routeStartMarker.setLatLng(start);
+  const coordinates = validPoints.map(p => [Number(p.longitude), Number(p.latitude)]);
+  if (coordinates.length) {
+    const feature = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } };
+    const source = map.getSource('ethiyo-route');
+    if (!source) {
+      map.addSource('ethiyo-route', { type: 'geojson', data: feature });
+      map.addLayer({ id: 'ethiyo-route-line', type: 'line', source: 'ethiyo-route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#477b3d', 'line-width': 5, 'line-opacity': 0.9 } });
+    } else source.setData(feature);
+    routePolyline = true;
+    const start = coordinates[0];
+    if (!routeStartMarker) routeStartMarker = new maplibregl.Marker({
+      element: makeMapMarker('ethiyo-map-pin ethiyo-map-pin-start', 'Journey start'), anchor: 'bottom'
+    }).setLngLat(start).addTo(map);
+    else routeStartMarker.setLngLat(start);
   }
   if (destination && Number.isFinite(Number(destination.latitude)) && Number.isFinite(Number(destination.longitude))) {
-    const destinationPoint = [Number(destination.latitude), Number(destination.longitude)];
-    if (!destinationMarker) destinationMarker = L.marker(destinationPoint).addTo(map).bindTooltip('Destination');
-    else destinationMarker.setLatLng(destinationPoint);
-  } else if (destinationMarker) { map.removeLayer(destinationMarker); destinationMarker = null; }
-  const current = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? [Number(lat), Number(lng)] : line[line.length - 1];
+    const point = [Number(destination.longitude), Number(destination.latitude)];
+    if (!destinationMarker) destinationMarker = new maplibregl.Marker({
+      element: makeMapMarker('ethiyo-map-pin ethiyo-map-pin-destination', 'Destination'), anchor: 'bottom'
+    }).setLngLat(point).addTo(map);
+    else destinationMarker.setLngLat(point);
+  } else if (destinationMarker) { destinationMarker.remove(); destinationMarker = null; }
+  const current = Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+    ? [Number(lng), Number(lat)] : coordinates[coordinates.length - 1];
   if (!current) return;
-  latestMapPoint = current;
-  if (!marker) marker = L.marker(current).addTo(map).bindTooltip('Current location');
-  else marker.setLatLng(current);
-  if (!mapHasFitRoute && line.length > 1) {
-    map.fitBounds(L.latLngBounds(line), { padding: [28, 28], maxZoom: 16 });
-    mapHasFitRoute = true;
-  } else if (followMap) {
-    map.setView(current, Math.max(map.getZoom(), 15), { animate: true });
-  } else if (!mapHasFitRoute) {
-    map.setView(current, 15);
-  }
+  latestMapPoint = [current[1], current[0]];
+  if (!marker) marker = new maplibregl.Marker({
+    element: makeMapMarker('ethiyo-map-pin ethiyo-map-pin-current', 'Current location'), anchor: 'bottom'
+  }).setLngLat(current).addTo(map);
+  else marker.setLngLat(current);
+  if (!mapHasFitRoute && coordinates.length > 1) {
+    const bounds = coordinates.reduce((box, point) => box.extend(point),
+      new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+    map.fitBounds(bounds, { padding: 36, maxZoom: 16, duration: 500 }); mapHasFitRoute = true;
+  } else if (followMap) map.easeTo({ center: current, zoom: Math.max(map.getZoom(), 15), duration: 450 });
+  else if (!mapHasFitRoute) map.easeTo({ center: current, zoom: 15, duration: 450 });
 }
 function distanceKm(points) {
   if (!Array.isArray(points) || points.length < 2) return 0;
@@ -252,13 +262,13 @@ function resetRouteState() {
   mapHasFitRoute = false;
   latestMapPoint = null;
   if (map) {
-    [routePolyline, routeStartMarker, marker].forEach(layer => { if (layer) map.removeLayer(layer); });
+    if (map.getLayer('ethiyo-route-line')) map.removeLayer('ethiyo-route-line');
+    if (map.getSource('ethiyo-route')) map.removeSource('ethiyo-route');
   }
   routePolyline = null;
-  routeStartMarker = null;
-  marker = null;
-  if (destinationMarker && map) map.removeLayer(destinationMarker);
-  destinationMarker = null;
+  if (routeStartMarker) routeStartMarker.remove(); routeStartMarker = null;
+  if (marker) marker.remove(); marker = null;
+  if (destinationMarker) destinationMarker.remove(); destinationMarker = null;
   $('routeDistance').textContent = '—';
   $('routeDuration').textContent = '—';
   $('routePointCount').textContent = '0';
@@ -393,7 +403,7 @@ function showWorkspace(role) {
   $('metricUpdated').textContent = '—';
   $('metricUpdates').textContent = '0 updates';
   resetRouteState();
-  initMap().then(() => setTimeout(() => map && map.invalidateSize(), 120)).catch(error => {
+  initMap().then(() => setTimeout(() => map && map.resize(), 120)).catch(error => {
     $('journeyStatus').textContent = error.message;
   });
 }
@@ -557,12 +567,12 @@ $('checkinBtn').addEventListener('click', async () => {
   finally { button.disabled = false; }
 });
 $('recenterMapBtn').addEventListener('click', () => {
-  if (latestMapPoint && map) map.setView(latestMapPoint, Math.max(map.getZoom(), 15), { animate: true });
+  if (latestMapPoint && map) map.easeTo({ center: [latestMapPoint[1], latestMapPoint[0]], zoom: Math.max(map.getZoom(), 15), duration: 450 });
 });
 $('followMapBtn').addEventListener('click', () => {
   followMap = !followMap;
   $('followMapBtn').textContent = followMap ? 'Following: On' : 'Following: Off';
-  if (followMap && latestMapPoint && map) map.setView(latestMapPoint, Math.max(map.getZoom(), 15), { animate: true });
+  if (followMap && latestMapPoint && map) map.easeTo({ center: [latestMapPoint[1], latestMapPoint[0]], zoom: Math.max(map.getZoom(), 15), duration: 450 });
 });
 $('notificationToggle').addEventListener('click', () => {
   const panel = $('notificationPanel');
