@@ -302,3 +302,15 @@ footer{letter-spacing:.02em}
 .local-history-section h2{margin:5px 0 0;font-size:22px;color:var(--ink)}
 .local-history-section .history-item{flex-wrap:wrap}
 .local-history-section .history-item span{width:100%;font-size:10px;color:var(--muted)}
+
+/* MapLibre GL + OpenFreeMap markers */
+#map{position:relative;overflow:hidden;background:#eaf1e6;isolation:isolate}
+#map .maplibregl-canvas{outline:none}
+#map .maplibregl-ctrl-group{border:1px solid #e1eadc;border-radius:12px;overflow:hidden;box-shadow:0 5px 16px rgba(35,60,31,.12)}
+#map .maplibregl-ctrl button{width:34px;height:34px}
+#map .maplibregl-ctrl-attrib{font:10px 'DM Sans',sans-serif;border-radius:8px 0 0 0}
+.ethiyo-map-pin{position:relative;width:20px;height:20px;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 10px rgba(25,45,24,.28)}
+.ethiyo-map-pin:after{content:'';position:absolute;width:6px;height:6px;left:4px;top:4px;border-radius:50%;background:#fff}
+.ethiyo-map-pin-current{width:25px;height:25px;background:#477b3d;box-shadow:0 0 0 6px rgba(71,123,61,.18),0 3px 10px rgba(25,45,24,.25)}
+.ethiyo-map-pin-start{background:#91bf75}
+.ethiyo-map-pin-destination{background:#d17b48}
