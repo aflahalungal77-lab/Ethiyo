@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ethiyo-shell-v8';
+const CACHE_NAME = 'ethiyo-shell-v9';
 const APP_SHELL = ['./','./index.html','./style.css','./script.js','./manifest.json','./ethiyo.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
