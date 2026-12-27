@@ -502,3 +502,22 @@ button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Simple traveller dashboard: keep the essentials in focus. */
+.workspace .dashboard-metrics,
+.workspace .destination-tools,
+.workspace .notification-permission,
+.workspace .history-panel {
+  display: none !important;
+}
+.workspace .route-overview article:nth-child(n + 3) {
+  display: none !important;
+}
+.workspace .route-overview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 420px;
+}
+.workspace .map-caption {
+  display: none;
+}
